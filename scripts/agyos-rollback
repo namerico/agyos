@@ -1,0 +1,72 @@
+#!/usr/bin/env bash
+# agyos-rollback — Lista snapshots do Snapper e desfaz mudancas no subvolume @.
+set -euo pipefail
+
+if ! command -v snapper >/dev/null 2>&1; then
+    echo "Erro: 'snapper' nao encontrado." >&2
+    exit 1
+fi
+
+echo "=== Snapshots atuais (config: root) ==="
+sudo /usr/bin/snapper -c root list
+echo ""
+
+if [ "${1:-}" = "--list" ]; then
+    exit 0
+fi
+
+snap_id="${1:-}"
+if [ -z "$snap_id" ] && command -v fzf >/dev/null 2>&1; then
+    choice="$(
+        sudo /usr/bin/snapper -c root list --columns number,type,date,description \
+        | tail -n +3 \
+        | fzf --prompt="Escolha o snapshot para reverter > " --height=40% --reverse || true
+    )"
+    [ -z "$choice" ] && { echo "Cancelado."; exit 0; }
+    snap_id="$(awk '{print $1}' <<<"$choice")"
+fi
+
+if [ -z "$snap_id" ]; then
+    printf "Numero do snapshot para restaurar (Enter cancela): "
+    read -r snap_id
+    [ -z "$snap_id" ] && { echo "Cancelado."; exit 0; }
+fi
+
+if ! [[ "$snap_id" =~ ^[0-9]+$ ]]; then
+    echo "Erro: numero de snapshot invalido: $snap_id" >&2
+    exit 1
+fi
+
+if [ "$snap_id" -eq 0 ]; then
+    echo "Erro: 0 e o estado atual, escolha um snapshot anterior." >&2
+    exit 1
+fi
+
+echo ""
+echo "Voce escolheu reverter o sistema (/) para o snapshot #$snap_id."
+echo "Antes de alterar, sera criado um snapshot de seguranca do estado atual."
+printf "Confirmar undochange %s..0? [s/N] " "$snap_id"
+read -r ans
+case "$ans" in
+    s|S|sim|SIM) ;;
+    *) echo "Cancelado."; exit 0 ;;
+esac
+
+echo "Criando snapshot de seguranca..."
+sudo /usr/bin/snapper -c root create -c number -d "antes-rollback-para-$snap_id"
+
+echo "Revertendo mudancas (undochange ${snap_id}..0)..."
+sudo /usr/bin/snapper -c root undochange "${snap_id}..0"
+
+cat <<EOF
+
+OK: mudancas desfeitas para o estado do snapshot #$snap_id.
+Recomendado reiniciar para garantir que kernel e servicos subam sincronizados:
+  reboot
+
+Se o sistema um dia NAO der boot, suba o pendrive do Arch e restaure o @:
+  mount -o subvol=/ /dev/SSD_BTRFS_PART /mnt
+  mv /mnt/@ /mnt/@.quebrado-\$(date +%Y%m%d)
+  btrfs subvolume snapshot /mnt/@snapshots/${snap_id}/snapshot /mnt/@
+  umount /mnt && reboot
+EOF

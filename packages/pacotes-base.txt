@@ -1,0 +1,83 @@
+# AgyOS — Lista de pacotes da v1 (consumida pelo pacstrap)
+# Todos conferidos nos repositorios core/extra do Arch Linux em 2026-12-21.
+# Fora da v1 por decisao: pandoc-cli (241 pacotes Haskell), btop, pipewire-jack, seatd,
+# antigravity-cli (instalado no primeiro boot via script oficial) e BrowserOS neo (AppImage).
+
+# Base e boot
+base
+linux
+linux-firmware
+intel-ucode
+btrfs-progs
+dosfstools
+efibootmgr
+
+# Rede e Bluetooth
+networkmanager
+bluez
+bluez-utils
+
+# Audio
+pipewire
+pipewire-alsa
+pipewire-pulse
+wireplumber
+
+# Memoria e snapshots
+zram-generator
+snapper
+snap-pac
+
+# Login e ambiente grafico minimo
+greetd
+greetd-tuigreet
+labwc
+foot
+fuzzel
+mako
+wl-clipboard
+grim
+slurp
+brightnessctl
+libnotify
+
+# Video Intel HD 520 e portais
+mesa
+vulkan-intel
+intel-media-driver
+polkit
+xdg-desktop-portal
+xdg-desktop-portal-wlr
+
+# Fontes minimas
+noto-fonts
+ttf-dejavu
+ttf-jetbrains-mono-nerd
+
+# Busca, arquivos e extracao para o agente
+fd
+ripgrep
+fzf
+zoxide
+yazi
+poppler
+tesseract
+tesseract-data-por
+perl-image-exiftool
+
+# Utilitarios, backup, AppImage e FS do HD secundario
+git
+restic
+jq
+curl
+unzip
+tar
+fuse2
+bash-completion
+sudo
+nano
+less
+htop
+man-db
+ntfs-3g
+exfatprogs

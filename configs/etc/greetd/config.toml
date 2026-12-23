@@ -1,0 +1,6 @@
+[terminal]
+vt = 1
+
+[default_session]
+command = "tuigreet --time --remember --greeting 'AgyOS — login' --cmd /usr/bin/labwc"
+user = "greeter"

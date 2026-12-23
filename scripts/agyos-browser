@@ -1,0 +1,112 @@
+#!/usr/bin/env bash
+# agyos-browser — Controla o BrowserOS neo sob demanda (preserva 4 GB de RAM) e o MCP do agy.
+set -euo pipefail
+
+BASE_DIR="$HOME/.local/opt/browseros"
+APPIMAGE="$BASE_DIR/current/BrowserOS_neo.AppImage"
+MCP_URL="http://127.0.0.1:9200/mcp"
+MCP_NAME="browseros-neo"
+LOG_FILE="$HOME/agente/logs/browseros.log"
+
+usage() {
+    cat <<EOF
+Uso: agyos-browser [opcao]
+
+Opcoes:
+  (sem opcao)   Abre o BrowserOS neo em segundo plano se nao estiver aberto
+  --check       Verifica se o servidor MCP responde em $MCP_URL
+  --setup-mcp   Registra o MCP do BrowserOS neo no agy (agy mcp add)
+  --wait        Aguarda ate 20s o MCP responder (util para o agy)
+  --stop        Encerra o BrowserOS neo para liberar RAM
+  -h, --help    Mostra esta ajuda
+EOF
+}
+
+mcp_up() {
+    local rc=0
+    curl -fsS --max-time 2 "$MCP_URL" >/dev/null 2>&1 || rc=$?
+    # Endpoints Streamable HTTP costumam responder 400/405/406 em GET simples; qualquer resposta HTTP indica servidor no ar.
+    if [ "$rc" -eq 0 ] || [ "$rc" -eq 22 ]; then
+        return 0
+    fi
+    return 1
+}
+
+wait_mcp() {
+    local tries=20
+    local i
+    for ((i = 1; i <= tries; i++)); do
+        if mcp_up; then
+            echo "MCP ativo em $MCP_URL"
+            return 0
+        fi
+        sleep 1
+    done
+    echo "Aviso: porta MCP ($MCP_URL) nao respondeu em ${tries}s." >&2
+    return 1
+}
+
+action="${1:-launch}"
+
+case "$action" in
+    -h|--help)
+        usage
+        ;;
+    --check)
+        if mcp_up; then
+            echo "OK: MCP do BrowserOS neo respondeu em $MCP_URL"
+            exit 0
+        else
+            echo "OFF: BrowserOS neo nao esta respondendo em $MCP_URL"
+            exit 1
+        fi
+        ;;
+    --setup-mcp)
+        if ! command -v agy >/dev/null 2>&1; then
+            echo "Erro: 'agy' nao encontrado. Instale o agy antes de registrar o MCP." >&2
+            exit 1
+        fi
+        agy mcp add --type http "$MCP_NAME" "$MCP_URL"
+        echo "OK: MCP '$MCP_NAME' configurado para $MCP_URL"
+        echo "Confira com: agy mcp list"
+        ;;
+    --wait)
+        wait_mcp
+        ;;
+    --stop)
+        if pkill -f 'BrowserOS_neo\.AppImage|browseros' 2>/dev/null; then
+            echo "BrowserOS neo encerrado para liberar RAM."
+        else
+            echo "Nenhum processo do BrowserOS neo encontrado."
+        fi
+        ;;
+    launch)
+        if [ ! -x "$APPIMAGE" ]; then
+            echo "BrowserOS neo nao encontrado em $APPIMAGE" >&2
+            echo "Rode primeiro: agyos-browser-update" >&2
+            command -v notify-send >/dev/null 2>&1 && notify-send "AgyOS" "BrowserOS neo nao instalado. Rode: agyos-browser-update" || true
+            exit 1
+        fi
+
+        if mcp_up; then
+            echo "BrowserOS neo ja esta aberto ($MCP_URL)."
+            exit 0
+        fi
+
+        mkdir -p "$(dirname "$LOG_FILE")"
+        # Flags conservadoras para Wayland e 4 GB de RAM.
+        nohup "$APPIMAGE" \
+            --ozone-platform-hint=auto \
+            >>"$LOG_FILE" 2>&1 &
+        disown
+
+        echo "BrowserOS neo iniciado (PID: $!). Aguardando MCP..."
+        command -v notify-send >/dev/null 2>&1 && notify-send "AgyOS" "Abrindo BrowserOS neo sob demanda..." || true
+        wait_mcp || true
+        ;;
+    *)
+        echo "Opcao desconhecida: $action" >&2
+        usage >&2
+        exit 1
+        ;;
+esac

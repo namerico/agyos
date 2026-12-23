@@ -1,0 +1,9 @@
+# Teclado ABNT2 no compositor labwc (layout br, modelo abnt2).
+XKB_DEFAULT_LAYOUT=br
+XKB_DEFAULT_MODEL=abnt2
+
+# Preferencia Wayland para apps compatíveis e BrowserOS neo.
+XDG_CURRENT_DESKTOP=labwc:wlroots
+XDG_SESSION_TYPE=wayland
+ELECTRON_OZONE_PLATFORM_HINT=auto
+MOZ_ENABLE_WAYLAND=1

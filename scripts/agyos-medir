@@ -1,0 +1,81 @@
+#!/usr/bin/env bash
+# agyos-medir — Coleta RAM, disco e tempo de boot contra as metas do AgyOS.
+set -euo pipefail
+
+SAVE=0
+LABEL="medicao"
+LOG_FILE="$HOME/agente/medicoes.md"
+
+while [ "$#" -gt 0 ]; do
+    case "$1" in
+        --save) SAVE=1 ;;
+        --label)
+            shift
+            LABEL="${1:-medicao}"
+            ;;
+        -h|--help)
+            echo "Uso: agyos-medir [--save] [--label \"descricao\"]"
+            exit 0
+            ;;
+        *)
+            echo "Opcao desconhecida: $1" >&2
+            exit 1
+            ;;
+    esac
+    shift
+done
+
+ram_total="$(awk '/^MemTotal:/ {printf "%.0f", $2/1024}' /proc/meminfo)"
+ram_avail="$(awk '/^MemAvailable:/ {printf "%.0f", $2/1024}' /proc/meminfo)"
+ram_used="$((ram_total - ram_avail))"
+swap_used="$(awk '/^SwapTotal:/ {t=$2} /^SwapFree:/ {f=$2} END {printf "%.0f", (t-f)/1024}' /proc/meminfo)"
+swap_total="$(awk '/^SwapTotal:/ {printf "%.0f", $2/1024}' /proc/meminfo)"
+
+if command -v btrfs >/dev/null 2>&1 && [ "$(stat -f -c '%T' /)" = "btrfs" ]; then
+    disk_line="$(btrfs filesystem usage -h / 2>/dev/null | awk '/^\s*Used:/ {print $2; exit}')"
+    [ -z "$disk_line" ] && disk_line="$(df -BG / | awk 'NR==2 {print $3 " / " $2}')"
+else
+    disk_line="$(df -BG / | awk 'NR==2 {print $3 " / " $2}')"
+fi
+
+boot_summary="$(systemd-analyze 2>/dev/null | head -n 1 || echo "indisponivel")"
+boot_top="$(systemd-analyze blame 2>/dev/null | head -n 10 || echo "indisponivel")"
+pkg_count="$(pacman -Q 2>/dev/null | wc -l || echo "?")"
+browser_ver="nao instalado"
+if [ -L "$HOME/.local/opt/browseros/current" ]; then
+    browser_ver="$(basename "$(readlink -f "$HOME/.local/opt/browseros/current")")"
+fi
+agy_ver="$(agy --version 2>/dev/null | head -n 1 || echo "nao instalado")"
+browser_proc="fechado"
+pgrep -f 'BrowserOS_neo\.AppImage|browseros' >/dev/null 2>&1 && browser_proc="aberto"
+
+ts="$(date '+%Y-%m-%d %H:%M')"
+report="$(cat <<EOF
+## $ts — $LABEL
+
+- **RAM em uso (Total - Disponivel):** ${ram_used} MiB / ${ram_total} MiB (meta repouso sem navegador: < 800 MB)
+- **Swap (zram):** ${swap_used} MiB / ${swap_total} MiB
+- **Sistema em disco (/):** ${disk_line} (meta: < 12 GB)
+- **Pacotes instalados:** ${pkg_count}
+- **BrowserOS neo:** ${browser_ver} (${browser_proc})
+- **agy:** ${agy_ver}
+- **Boot:** ${boot_summary}
+
+### Top 10 servicos no boot
+\`\`\`text
+${boot_top}
+\`\`\`
+
+EOF
+)"
+
+printf '%s\n' "$report"
+
+if [ "$SAVE" -eq 1 ]; then
+    mkdir -p "$(dirname "$LOG_FILE")"
+    if [ ! -f "$LOG_FILE" ]; then
+        printf '# Medicoes do AgyOS\n\n' >"$LOG_FILE"
+    fi
+    printf '%s\n' "$report" >>"$LOG_FILE"
+    echo "Salvo em: $LOG_FILE"
+fi

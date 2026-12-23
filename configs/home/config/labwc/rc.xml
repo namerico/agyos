@@ -1,0 +1,104 @@
+<?xml version="1.0"?>
+<labwc_config>
+  <core>
+    <decoration>server</decoration>
+    <gap>0</gap>
+    <adaptiveSync>no</adaptiveSync>
+    <reuseOutputMode>yes</reuseOutputMode>
+  </core>
+
+  <theme>
+    <font place="ActiveWindow">
+      <name>JetBrainsMono Nerd Font</name>
+      <size>9</size>
+    </font>
+    <font place="InactiveWindow">
+      <name>JetBrainsMono Nerd Font</name>
+      <size>9</size>
+    </font>
+    <keepBorder>no</keepBorder>
+  </theme>
+
+  <keyboard>
+    <default />
+    <!-- Saida de emergencia: abre um bash puro se o agy travar ou falhar -->
+    <keybind key="C-A-Return">
+      <action name="Execute" command="foot -a agyos-shell" />
+    </keybind>
+
+    <!-- Lancador rapido -->
+    <keybind key="W-space">
+      <action name="Execute" command="fuzzel" />
+    </keybind>
+    <keybind key="A-space">
+      <action name="Execute" command="fuzzel" />
+    </keybind>
+
+    <!-- BrowserOS neo sob demanda -->
+    <keybind key="W-b">
+      <action name="Execute" command="/home/namericonunes/.local/bin/agyos-browser" />
+    </keybind>
+
+    <!-- Gerenciador de arquivos yazi no terminal -->
+    <keybind key="W-e">
+      <action name="Execute" command="foot -a agyos-files -e yazi" />
+    </keybind>
+
+    <!-- Janelas e alternancia -->
+    <keybind key="A-Tab">
+      <action name="NextWindow" />
+    </keybind>
+    <keybind key="W-q">
+      <action name="Close" />
+    </keybind>
+    <keybind key="W-f">
+      <action name="ToggleFullscreen" />
+    </keybind>
+    <keybind key="C-A-Escape">
+      <action name="Exit" />
+    </keybind>
+
+    <!-- Captura de tela -->
+    <keybind key="Print">
+      <action name="Execute" command="sh -c 'mkdir -p &quot;$HOME/imagens/capturas&quot; &amp;&amp; grim &quot;$HOME/imagens/capturas/tela-$(date +%Y%m%d-%H%M%S).png&quot; &amp;&amp; notify-send AgyOS &quot;Captura salva em ~/imagens/capturas&quot;'" />
+    </keybind>
+    <keybind key="S-Print">
+      <action name="Execute" command="sh -c 'mkdir -p &quot;$HOME/imagens/capturas&quot; &amp;&amp; grim -g &quot;$(slurp)&quot; &quot;$HOME/imagens/capturas/area-$(date +%Y%m%d-%H%M%S).png&quot; &amp;&amp; notify-send AgyOS &quot;Captura salva em ~/imagens/capturas&quot;'" />
+    </keybind>
+
+    <!-- Volume (PipeWire / WirePlumber) -->
+    <keybind key="XF86AudioRaiseVolume">
+      <action name="Execute" command="wpctl set-volume -l 1.2 @DEFAULT_AUDIO_SINK@ 5%+" />
+    </keybind>
+    <keybind key="XF86AudioLowerVolume">
+      <action name="Execute" command="wpctl set-volume @DEFAULT_AUDIO_SINK@ 5%-" />
+    </keybind>
+    <keybind key="XF86AudioMute">
+      <action name="Execute" command="wpctl set-mute @DEFAULT_AUDIO_SINK@ toggle" />
+    </keybind>
+
+    <!-- Brilho da tela 14&quot; -->
+    <keybind key="XF86MonBrightnessUp">
+      <action name="Execute" command="brightnessctl set +10%" />
+    </keybind>
+    <keybind key="XF86MonBrightnessDown">
+      <action name="Execute" command="brightnessctl set 10%-" />
+    </keybind>
+  </keyboard>
+
+  <libinput>
+    <device category="touchpad">
+      <tap>yes</tap>
+      <naturalScroll>yes</naturalScroll>
+    </device>
+  </libinput>
+
+  <windowRules>
+    <windowRule identifier="agyos-main" serverDecoration="no">
+      <action name="ToggleFullscreen" />
+    </windowRule>
+    <windowRule identifier="agyos-shell" serverDecoration="yes">
+      <action name="Maximize" />
+    </windowRule>
+  </windowRules>
+</labwc_config>

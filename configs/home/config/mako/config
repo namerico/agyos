@@ -1,0 +1,16 @@
+# AgyOS — mako minimo.
+font=JetBrainsMono Nerd Font 10
+background-color=#101216
+text-color=#e6e8ec
+border-color=#3b4352
+border-size=1
+border-radius=4
+padding=10
+margin=12
+default-timeout=5000
+max-visible=3
+layer=overlay
+
+[urgency=high]
+border-color=#e06c75
+default-timeout=0

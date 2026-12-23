@@ -1,0 +1,37 @@
+#!/usr/bin/env bash
+# agyos-session — Abre o agy na pasta do sistema/agente; se sair ou falhar, cai em bash comum.
+set -u
+
+export PATH="$HOME/.local/bin:$PATH"
+
+AGENTE_DIR="$HOME/agente"
+SISTEMA_DIR="$HOME/sistema"
+mkdir -p "$AGENTE_DIR" "$SISTEMA_DIR"
+cd "$AGENTE_DIR" || cd "$HOME" || exit 1
+
+if ! command -v agy >/dev/null 2>&1; then
+    echo "============================================================"
+    echo "AgyOS: o comando 'agy' ainda nao esta instalado."
+    echo "Para instalar (usuario comum, script oficial da Google):"
+    echo "  curl -fsSL https://antigravity.google/cli/install.sh | bash"
+    echo "Depois faca login com:"
+    echo "  agy login"
+    echo "E inicie a sessao com:"
+    echo "  agyos-session"
+    echo "============================================================"
+    exec /bin/bash -l
+fi
+
+echo "AgyOS: iniciando agy (--mode accept-edits) em $AGENTE_DIR ..."
+echo "Saida de emergencia: Ctrl+Alt+Enter abre um bash separado."
+echo ""
+
+agy --mode accept-edits --add-dir "$SISTEMA_DIR"
+rc=$?
+
+echo ""
+echo "------------------------------------------------------------"
+echo "AgyOS: sessao do agy encerrada (codigo: $rc)."
+echo "Entrando em bash comum. Digite 'agy-ok' para voltar ao agy."
+echo "------------------------------------------------------------"
+exec /bin/bash -l

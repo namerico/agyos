@@ -1,0 +1,5 @@
+title   AgyOS
+linux   /vmlinuz-linux
+initrd  /intel-ucode.img
+initrd  /initramfs-linux.img
+options root=PARTUUID=__ROOT_PARTUUID__ rootflags=subvol=@,compress=zstd:3,noatime rw quiet

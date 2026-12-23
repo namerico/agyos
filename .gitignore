@@ -1,0 +1,51 @@
+# Segredos, credenciais e dados pessoais
+.env
+.env.*
+*.env
+*password*
+*passwd*
+*secret*
+*token*
+*cookie*
+cookies.*
+restic-password
+*.key
+*.pem
+*.p12
+*.pfx
+id_rsa*
+id_ed25519*
+*.crt
+credentials.json
+client_secret*.json
+
+# Midia pesada, videos de tela e fotos pessoais locais
+*.mp4
+*.mkv
+*.mov
+*.webm
+*.avi
+*.wav
+*.mp3
+*.ogg
+*.flac
+wallpaper-agyos.jpg
+agyos-capa-9x16.jpg
+
+# Imagens de disco, binarios e pacotes locais
+*.iso
+*.AppImage
+*.tar.gz
+*.zip
+*.zst
+
+# Logs, caches e arquivos temporarios
+*.log
+logs/
+tmp/
+cache/
+.cache/
+__pycache__/
+*.pyc
+.DS_Store
+Thumbs.db

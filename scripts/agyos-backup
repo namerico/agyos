@@ -1,0 +1,78 @@
+#!/usr/bin/env bash
+# agyos-backup — Backup incremental com restic para o HD secundario (/mnt/arquivo).
+set -euo pipefail
+
+DEST="/mnt/arquivo/backup-restic"
+PASS_FILE="$HOME/.config/agyos/restic-password"
+
+usage() {
+    cat <<EOF
+Uso: agyos-backup [opcao]
+
+Opcoes:
+  --init      Inicializa o repositorio restic em $DEST
+  --dry-run   Simula o backup sem gravar nada
+  --status    Lista snapshots guardados no repositorio
+  (sem opcao) Executa o backup incremental + limpeza de snapshots antigos
+  -h, --help  Mostra esta ajuda
+
+Seguranca: nenhuma senha fica dentro de ~/sistema/ ou do Git.
+Se $PASS_FILE existir (chmod 600), ele sera usado; caso contrario o restic pede a senha no terminal.
+EOF
+}
+
+if ! mountpoint -q /mnt/arquivo; then
+    echo "ERRO: /mnt/arquivo nao esta montado!" >&2
+    echo "Abortado para nunca gravar backup dentro do SSD de 128 GB." >&2
+    exit 1
+fi
+
+RESTIC_ARGS=(-r "$DEST")
+if [ -f "$PASS_FILE" ]; then
+    perm="$(stat -c '%a' "$PASS_FILE")"
+    if [ "$perm" != "600" ] && [ "$perm" != "400" ]; then
+        echo "Aviso: $PASS_FILE tem permissao $perm; recomendado chmod 600." >&2
+    fi
+    RESTIC_ARGS+=(--password-file "$PASS_FILE")
+fi
+
+mode="${1:-backup}"
+case "$mode" in
+    -h|--help)
+        usage
+        ;;
+    --init)
+        mkdir -p "$DEST"
+        restic "${RESTIC_ARGS[@]}" init
+        ;;
+    --status)
+        restic "${RESTIC_ARGS[@]}" snapshots
+        ;;
+    --dry-run|backup)
+        args=(
+            "$HOME/agente"
+            "$HOME/sistema"
+            "$HOME/projetos"
+            "$HOME/documentos"
+            "$HOME/imagens"
+            --exclude "$HOME/agente/logs/*.tmp"
+            --exclude "**/.git/objects/tmp_*"
+            --exclude "**/node_modules"
+            --exclude "**/.venv"
+            --exclude "**/__pycache__"
+            --exclude "**/target/debug"
+        )
+        if [ "$mode" = "--dry-run" ]; then
+            restic "${RESTIC_ARGS[@]}" backup --dry-run "${args[@]}"
+        else
+            restic "${RESTIC_ARGS[@]}" backup "${args[@]}"
+            restic "${RESTIC_ARGS[@]}" forget --keep-daily 7 --keep-weekly 4 --keep-monthly 6 --prune
+            command -v notify-send >/dev/null 2>&1 && notify-send "AgyOS" "Backup restic concluido em /mnt/arquivo." || true
+        fi
+        ;;
+    *)
+        echo "Opcao desconhecida: $mode" >&2
+        usage >&2
+        exit 1
+        ;;
+esac
