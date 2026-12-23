@@ -30,6 +30,7 @@ client_secret*.json
 *.ogg
 *.flac
 wallpaper-agyos.jpg
+!assets/wallpaper-agyos.jpg
 agyos-capa-9x16.jpg
 
 # Imagens de disco, binarios e pacotes locais

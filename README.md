@@ -1,5 +1,7 @@
 # AgyOS
 
+![Papel de parede do AgyOS na tela do notebook Lenovo IdeaPad, com o símbolo orbital azul-violeta e o nome AgyOS centralizados](assets/wallpaper-agyos.jpg)
+
 Um Linux enxuto feito para rodar com o agente no centro, não com inteligência artificial pendurada por cima de um desktop comum.
 
 **Vídeo do sistema funcionando:** [youtube.com/shorts/HLRsH4M5rHo](https://youtube.com/shorts/HLRsH4M5rHo)
