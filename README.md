@@ -18,6 +18,16 @@ Ideia minha (**Nélio**), desenhada e construída em parceria entre o **Mimo (Mu
 
 ---
 
+## Estado atual da instalação
+
+Ainda não existe uma ISO do AgyOS. O projeto está bem no começo.
+
+A primeira instalação foi feita na mão, direto num notebook real. Quando o `install.sh` parou na etapa de senha, precisei concluir a configuração com recuperação manual para o sistema subir. Funcionou — e está rodando —, mas ainda não é "clicar em avançar".
+
+Hoje, quem quiser testar precisa seguir o roteiro manual deste kit a partir de um pendrive do Arch, o que pede algum conhecimento técnico (UEFI, particionamento, `iwctl`, terminal). O caminho a partir daqui é simples: primeiro corrigir o instalador, depois testar uma instalação limpa numa máquina virtual e, só quando isso passar sem susto, gerar uma ISO bootável com instalador guiado para qualquer pessoa gravar no pendrive e instalar.
+
+---
+
 ## O hardware real onde ele roda
 
 - **Notebook:** Lenovo IdeaPad 320-14IKB
