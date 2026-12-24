@@ -4,7 +4,7 @@ set -euo pipefail
 
 HOST_FILE="$HOME/.config/agyos/tailnet-host"
 BROWSEROS_PORT="9010"
-BRIDGE_PORT="9011"
+BRIDGE_PORT="9021"
 
 usage() {
     cat <<EOF

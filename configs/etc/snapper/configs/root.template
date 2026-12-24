@@ -1,4 +1,4 @@
-# Configuracao enxuta do Snapper para o subvolume @ no SSD de 128 GB.
+# Configuracao enxuta do Snapper para o subvolume @ no SSD.
 SUBVOLUME="/"
 FSTYPE="btrfs"
 
@@ -6,7 +6,7 @@ QGROUP=""
 SPACE_LIMIT="0.3"
 FREE_LIMIT="0.2"
 
-ALLOW_USERS="namericonunes"
+ALLOW_USERS="__AGYOS_USER__"
 ALLOW_GROUPS=""
 SYNC_ACL="no"
 

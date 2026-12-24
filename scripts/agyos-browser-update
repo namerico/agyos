@@ -168,7 +168,9 @@ ln -sfn "$dest_dir" "$CURRENT_LINK"
 # Mantem apenas current e previous para nao ocupar o SSD de 128 GB.
 keep_cur="$(readlink -f "$CURRENT_LINK")"
 keep_prev=""
-[ -L "$PREVIOUS_LINK" ] && keep_prev="$(readlink -f "$PREVIOUS_LINK")"
+if [ -L "$PREVIOUS_LINK" ]; then
+    keep_prev="$(readlink -f "$PREVIOUS_LINK")"
+fi
 for d in "$VERSIONS_DIR"/*; do
     [ -d "$d" ] || continue
     rd="$(readlink -f "$d")"
@@ -179,4 +181,6 @@ for d in "$VERSIONS_DIR"/*; do
 done
 
 echo "OK: BrowserOS neo v$remote_ver ativo em $CURRENT_LINK."
-[ -n "$keep_prev" ] && echo "Versao anterior guardada para rollback: $(basename "$keep_prev") (use: agyos-browser-update --rollback)"
+if [ -n "$keep_prev" ]; then
+    echo "Versao anterior guardada para rollback: $(basename "$keep_prev") (use: agyos-browser-update --rollback)"
+fi

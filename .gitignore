@@ -35,10 +35,16 @@ agyos-capa-9x16.jpg
 
 # Imagens de disco, binarios e pacotes locais
 *.iso
+*.qcow2
+*.img
 *.AppImage
 *.tar.gz
 *.zip
 *.zst
+archiso/work/
+archiso/out/
+archiso/airootfs/opt/agyos-kit/
+agyos-mimo-capa-16x9.jpg
 
 # Logs, caches e arquivos temporarios
 *.log

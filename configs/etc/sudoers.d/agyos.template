@@ -1,5 +1,5 @@
 # Sudo sem senha apenas para pacman e snapper, com registro de comando em log.
 # Nao usar log_input/log_output para evitar gravar dados sensiveis ou encher o SSD.
-Defaults:namericonunes logfile="/var/log/sudo-agyos.log", !log_input, !log_output, log_year
+Defaults:__AGYOS_USER__ logfile="/var/log/sudo-agyos.log", !log_input, !log_output, log_year
 
-namericonunes ALL=(root) NOPASSWD: /usr/bin/pacman, /usr/bin/snapper
+__AGYOS_USER__ ALL=(root) NOPASSWD: /usr/bin/pacman, /usr/bin/snapper

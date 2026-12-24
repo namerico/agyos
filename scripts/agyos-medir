@@ -33,13 +33,15 @@ swap_total="$(awk '/^SwapTotal:/ {printf "%.0f", $2/1024}' /proc/meminfo)"
 
 if command -v btrfs >/dev/null 2>&1 && [ "$(stat -f -c '%T' /)" = "btrfs" ]; then
     disk_line="$(btrfs filesystem usage -h / 2>/dev/null | awk '/^\s*Used:/ {print $2; exit}')"
-    [ -z "$disk_line" ] && disk_line="$(df -BG / | awk 'NR==2 {print $3 " / " $2}')"
+    if [ -z "$disk_line" ]; then
+        disk_line="$(df -BG / | awk 'NR==2 {print $3 " / " $2}')"
+    fi
 else
     disk_line="$(df -BG / | awk 'NR==2 {print $3 " / " $2}')"
 fi
 
-boot_summary="$(systemd-analyze 2>/dev/null | head -n 1 || echo "indisponivel")"
-boot_top="$(systemd-analyze blame 2>/dev/null | head -n 10 || echo "indisponivel")"
+boot_summary="$(systemd-analyze 2>/dev/null | sed -n '1p' || echo "indisponivel")"
+boot_top="$(systemd-analyze blame 2>/dev/null | sed -n '1,10p' || echo "indisponivel")"
 pkg_count="$(pacman -Q 2>/dev/null | wc -l || echo "?")"
 browser_ver="nao instalado"
 if [ -L "$HOME/.local/opt/browseros/current" ]; then

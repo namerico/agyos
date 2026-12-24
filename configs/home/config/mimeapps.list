@@ -1,0 +1,9 @@
+[Default Applications]
+x-scheme-handler/http=browseros-neo.desktop
+x-scheme-handler/https=browseros-neo.desktop
+text/html=browseros-neo.desktop
+application/xhtml+xml=browseros-neo.desktop
+application/pdf=browseros-neo.desktop
+application/vnd.openxmlformats-officedocument.wordprocessingml.document=browseros-neo.desktop
+application/vnd.openxmlformats-officedocument.spreadsheetml.sheet=browseros-neo.desktop
+application/vnd.openxmlformats-officedocument.presentationml.presentation=browseros-neo.desktop

@@ -1,0 +1,30 @@
+#!/usr/bin/env bash
+# agyos-extras — Lista ou instala pacotes opcionais sob demanda (fora da base da ISO).
+set -euo pipefail
+
+LIST="$HOME/sistema/packages/pacotes-sob-demanda.txt"
+
+if [ "${1:-}" = "--list" ] || [ -z "${1:-}" ]; then
+    echo "=== Pacotes sob demanda (AgyOS) ==="
+    if [ -f "$LIST" ]; then
+        grep -vE '^\s*(#|$)' "$LIST"
+    else
+        cat <<EOF
+tesseract
+tesseract-data-por
+whisper-cpp
+wtype
+wf-recorder
+rclone
+uv
+github-cli
+yt-dlp
+pandoc-cli
+EOF
+    fi
+    echo ""
+    echo "Uso: agyos-extras <pacote1> [pacote2 ...]"
+    exit 0
+fi
+
+sudo /usr/bin/pacman -S --needed "$@"

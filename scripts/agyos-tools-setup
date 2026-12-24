@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# agyos-tools-setup — Instalacao guiada (com SHA-256) do Obscura (headless) e DeskDive (olhos MCP).
+# agyos-tools-setup — Instalacao guiada (com SHA-256) de Obscura, DeskDive e OfficeCLI.
 set -euo pipefail
 
 OPT_DIR="$HOME/.local/opt"
@@ -7,13 +7,15 @@ BIN_DIR="$HOME/.local/bin"
 
 usage() {
     cat <<EOF
-Uso: agyos-tools-setup [--check | --obscura | --deskdive | --all]
+Uso: agyos-tools-setup [--check | --obscura | --deskdive | --officecli | --all] [--yes]
 
-Ferramentas (fora dos repositorios core/extra do Arch; baixadas direto do GitHub com SHA-256):
-  --obscura   Obscura (h4ckf0r0day/obscura) — navegador invisivel em Rust para agentes
-  --deskdive  DeskDive (lymvista/DeskDive) — olhos via MCP (em Wayland: captura de tela; maos ficam no ydotool)
-  --all       Instala Obscura e DeskDive
-  --check     Consulta versoes mais novas sem baixar nada
+Ferramentas oficiais fora dos repositorios core/extra do Arch (validadas por SHA-256):
+  --obscura    Obscura (h4ckf0r0day/obscura) — navegador invisivel em Rust
+  --deskdive   DeskDive (lymvista/DeskDive) — olhos via MCP (em Wayland: captura; maos no ydotool)
+  --officecli  OfficeCLI (iOfficeAI/OfficeCLI) — documentos .docx/.xlsx/.pptx via CLI
+  --all        Instala Obscura, DeskDive e OfficeCLI
+  --check      Apenas consulta versoes mais novas sem baixar nada
+  --yes        Pula confirmacao interativa (util na instalacao guiada)
 EOF
 }
 
@@ -50,9 +52,35 @@ fetch_asset() {
     printf '%s\t%s\t%s\t%s\t%s\n' "$ver" "$asset" "$url" "$sums_url" "$size_mib"
 }
 
+confirm_install() {
+    local label="$1" ver="$2" dest="$3"
+    if [ "${ASSUME_YES:-0}" -eq 1 ]; then
+        return 0
+    fi
+    printf "Baixar e instalar %s %s em %s? [s/N] " "$label" "$ver" "$dest"
+    read -r ans
+    case "$ans" in
+        s|S|sim|SIM) return 0 ;;
+        *) echo "Pulado."; return 1 ;;
+    esac
+}
+
+verify_sha256() {
+    local file="$1" asset="$2" sums_file="$3"
+    local expected actual
+    expected="$(awk -v f="$asset" '$2 == f || $2 == "*"f { print $1; exit }' "$sums_file")"
+    [ -n "$expected" ] || { echo "Erro: hash de $asset nao encontrado em SHA256SUMS." >&2; return 1; }
+    actual="$(sha256sum "$file" | awk '{print $1}')"
+    if [ "$actual" != "$expected" ]; then
+        echo "ERRO DE INTEGRIDADE: SHA-256 nao confere para $asset!" >&2
+        return 1
+    fi
+    echo "OK: SHA-256 validado."
+}
+
 install_tar_tool() {
     local label="$1" repo="$2" pattern="$3" bin_name="$4" dest_name="$5"
-    local info ver asset url sums_url size_mib tmpdir expected actual found_bin
+    local info ver asset url sums_url size_mib tmpdir found_bin
     info="$(fetch_asset "$repo" "$pattern" "SHA256SUMS" "$label")"
     IFS=$'\t' read -r ver asset url sums_url size_mib <<<"$info"
 
@@ -63,32 +91,16 @@ install_tar_tool() {
     echo "URL      : $url"
     echo "Checksums: ${sums_url:-nao encontrado}"
 
-    if [ "${CHECK_ONLY:-0}" -eq 1 ]; then
-        return 0
-    fi
-
+    if [ "${CHECK_ONLY:-0}" -eq 1 ]; then return 0; fi
     [ -n "$sums_url" ] || { echo "Erro: SHA256SUMS ausente. Abortado por seguranca." >&2; return 1; }
-    printf "Baixar e instalar %s %s em %s/%s? [s/N] " "$label" "$ver" "$OPT_DIR" "$dest_name"
-    read -r ans
-    case "$ans" in
-        s|S|sim|SIM) ;;
-        *) echo "Pulado."; return 0 ;;
-    esac
+    confirm_install "$label" "$ver" "$OPT_DIR/$dest_name" || return 0
 
     tmpdir="$(mktemp -d)"
     trap 'rm -rf "$tmpdir"' RETURN
 
     curl -fsSL "$sums_url" -o "$tmpdir/SHA256SUMS"
-    expected="$(awk -v f="$asset" '$2 == f || $2 == "*"f { print $1; exit }' "$tmpdir/SHA256SUMS")"
-    [ -n "$expected" ] || { echo "Erro: hash de $asset nao encontrado em SHA256SUMS." >&2; return 1; }
-
     curl -fL --progress-bar "$url" -o "$tmpdir/$asset"
-    actual="$(sha256sum "$tmpdir/$asset" | awk '{print $1}')"
-    if [ "$actual" != "$expected" ]; then
-        echo "ERRO DE INTEGRIDADE: SHA-256 nao confere para $asset!" >&2
-        return 1
-    fi
-    echo "OK: SHA-256 validado."
+    verify_sha256 "$tmpdir/$asset" "$asset" "$tmpdir/SHA256SUMS"
 
     mkdir -p "$OPT_DIR/$dest_name" "$BIN_DIR"
     tar -xzf "$tmpdir/$asset" -C "$OPT_DIR/$dest_name"
@@ -99,32 +111,70 @@ install_tar_tool() {
     echo "OK: $label instalado em $BIN_DIR/$bin_name"
 }
 
+install_bin_tool() {
+    local label="$1" repo="$2" pattern="$3" bin_name="$4" dest_name="$5"
+    local info ver asset url sums_url size_mib tmpdir
+    info="$(fetch_asset "$repo" "$pattern" "SHA256SUMS" "$label")"
+    IFS=$'\t' read -r ver asset url sums_url size_mib <<<"$info"
+
+    echo ""
+    echo "=== $label ==="
+    echo "Versao   : $ver ($size_mib)"
+    echo "Asset    : $asset"
+    echo "URL      : $url"
+    echo "Checksums: ${sums_url:-nao encontrado}"
+
+    if [ "${CHECK_ONLY:-0}" -eq 1 ]; then return 0; fi
+    [ -n "$sums_url" ] || { echo "Erro: SHA256SUMS ausente. Abortado por seguranca." >&2; return 1; }
+    confirm_install "$label" "$ver" "$OPT_DIR/$dest_name" || return 0
+
+    tmpdir="$(mktemp -d)"
+    trap 'rm -rf "$tmpdir"' RETURN
+
+    curl -fsSL "$sums_url" -o "$tmpdir/SHA256SUMS"
+    curl -fL --progress-bar "$url" -o "$tmpdir/$asset"
+    verify_sha256 "$tmpdir/$asset" "$asset" "$tmpdir/SHA256SUMS"
+
+    mkdir -p "$OPT_DIR/$dest_name" "$BIN_DIR"
+    mv "$tmpdir/$asset" "$OPT_DIR/$dest_name/$bin_name"
+    chmod +x "$OPT_DIR/$dest_name/$bin_name"
+    ln -sfn "$OPT_DIR/$dest_name/$bin_name" "$BIN_DIR/$bin_name"
+    echo "OK: $label instalado em $BIN_DIR/$bin_name"
+}
+
 check_deps
 CHECK_ONLY=0
-mode="${1:---help}"
+ASSUME_YES=0
+DO_OBSCURA=0
+DO_DESKDIVE=0
+DO_OFFICECLI=0
+ANY_FLAG=0
 
-case "$mode" in
-    -h|--help)
-        usage
-        ;;
-    --check)
-        CHECK_ONLY=1
-        install_tar_tool "Obscura" "h4ckf0r0day/obscura" '^obscura-x86_64-linux\.tar\.gz$' "obscura" "obscura"
-        install_tar_tool "DeskDive" "lymvista/DeskDive" '^deskdive-x86_64-unknown-linux-gnu\.tar\.gz$' "deskdive" "deskdive"
-        ;;
-    --obscura)
-        install_tar_tool "Obscura" "h4ckf0r0day/obscura" '^obscura-x86_64-linux\.tar\.gz$' "obscura" "obscura"
-        ;;
-    --deskdive)
-        install_tar_tool "DeskDive" "lymvista/DeskDive" '^deskdive-x86_64-unknown-linux-gnu\.tar\.gz$' "deskdive" "deskdive"
-        ;;
-    --all)
-        install_tar_tool "Obscura" "h4ckf0r0day/obscura" '^obscura-x86_64-linux\.tar\.gz$' "obscura" "obscura"
-        install_tar_tool "DeskDive" "lymvista/DeskDive" '^deskdive-x86_64-unknown-linux-gnu\.tar\.gz$' "deskdive" "deskdive"
-        ;;
-    *)
-        echo "Opcao desconhecida: $mode" >&2
-        usage >&2
-        exit 1
-        ;;
-esac
+while [ "$#" -gt 0 ]; do
+    case "$1" in
+        -h|--help) usage; exit 0 ;;
+        --yes) ASSUME_YES=1 ;;
+        --check) CHECK_ONLY=1; DO_OBSCURA=1; DO_DESKDIVE=1; DO_OFFICECLI=1; ANY_FLAG=1 ;;
+        --all) DO_OBSCURA=1; DO_DESKDIVE=1; DO_OFFICECLI=1; ANY_FLAG=1 ;;
+        --obscura) DO_OBSCURA=1; ANY_FLAG=1 ;;
+        --deskdive) DO_DESKDIVE=1; ANY_FLAG=1 ;;
+        --officecli) DO_OFFICECLI=1; ANY_FLAG=1 ;;
+        *) echo "Opcao desconhecida: $1" >&2; usage >&2; exit 1 ;;
+    esac
+    shift
+done
+
+if [ "$ANY_FLAG" -eq 0 ]; then
+    usage
+    exit 0
+fi
+
+if [ "$DO_OBSCURA" -eq 1 ]; then
+    install_tar_tool "Obscura" "h4ckf0r0day/obscura" '^obscura-x86_64-linux\.tar\.gz$' "obscura" "obscura"
+fi
+if [ "$DO_DESKDIVE" -eq 1 ]; then
+    install_tar_tool "DeskDive" "lymvista/DeskDive" '^deskdive-x86_64-unknown-linux-gnu\.tar\.gz$' "deskdive" "deskdive"
+fi
+if [ "$DO_OFFICECLI" -eq 1 ]; then
+    install_bin_tool "OfficeCLI" "iOfficeAI/OfficeCLI" '^officecli-linux-x64$' "officecli" "officecli"
+fi

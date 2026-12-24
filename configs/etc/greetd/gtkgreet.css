@@ -1,0 +1,110 @@
+/* Tela de login do AgyOS (gtkgreet) — letras grandes, alto contraste e logo ao fundo */
+window {
+    background-color: #070b14;
+    background-image: url("file:///etc/greetd/agyos-login.jpg");
+    background-size: cover;
+    background-position: center;
+    background-repeat: no-repeat;
+    font-family: "JetBrainsMono Nerd Font", "Noto Sans", sans-serif;
+}
+
+headerbar,
+.titlebar {
+    background-color: #070b14;
+    background-image: none;
+    border: none;
+    box-shadow: none;
+    min-height: 0;
+    padding: 0;
+    margin: 0;
+}
+
+headerbar .title {
+    opacity: 0;
+    font-size: 1px;
+    padding: 0;
+    margin: 0;
+}
+
+headerbar button,
+headerbar windowcontrols {
+    opacity: 0;
+    min-width: 0;
+    min-height: 0;
+    padding: 0;
+    margin: 0;
+}
+
+box#body {
+    background-color: rgba(8, 12, 22, 0.72);
+    border: 2px solid rgba(94, 200, 255, 0.58);
+    border-radius: 18px;
+    padding: 28px 44px;
+    min-width: 520px;
+    box-shadow: 0 24px 64px rgba(0, 0, 0, 0.72);
+    margin-bottom: 150px;
+}
+
+label#clock {
+    color: #e2e8f0;
+    font-size: 44px;
+    font-weight: 800;
+    margin-bottom: 16px;
+    margin-top: 24px;
+    text-shadow: 0 4px 18px rgba(0, 0, 0, 0.90);
+}
+
+box#body label {
+    color: #dbeafe;
+    font-size: 22px;
+    font-weight: 700;
+    margin-top: 6px;
+    margin-bottom: 6px;
+}
+
+entry {
+    background-color: rgba(15, 23, 42, 0.94);
+    color: #ffffff;
+    border: 2px solid rgba(125, 211, 252, 0.55);
+    border-radius: 12px;
+    padding: 12px 18px;
+    font-size: 22px;
+    font-weight: 700;
+    min-height: 46px;
+    caret-color: #7dd3fc;
+}
+
+entry:focus {
+    border-color: #a78bfa;
+    background-color: rgba(15, 23, 42, 0.99);
+}
+
+button {
+    background-image: none;
+    background-color: rgba(56, 152, 255, 0.28);
+    color: #f8fafc;
+    border: 2px solid rgba(94, 200, 255, 0.65);
+    border-radius: 12px;
+    padding: 10px 26px;
+    font-size: 22px;
+    font-weight: 800;
+    margin-top: 12px;
+}
+
+button:hover,
+button:focus {
+    background-color: rgba(94, 200, 255, 0.42);
+    border-color: #a78bfa;
+}
+
+combobox,
+combobox button {
+    font-size: 20px;
+    padding: 8px 16px;
+}
+
+label#error {
+    color: #fca5a5;
+    font-size: 20px;
+    font-weight: 700;
+}

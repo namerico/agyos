@@ -1,0 +1,13 @@
+# AgyOS — Pacotes SOB DEMANDA (fora do pacstrap inicial da ISO)
+# Instale apenas quando fizer falta: agyos-extras <pacote> (ou sudo pacman -S <pacote>).
+
+tesseract
+tesseract-data-por
+whisper-cpp
+wtype
+wf-recorder
+rclone
+uv
+github-cli
+yt-dlp
+pandoc-cli

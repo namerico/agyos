@@ -1,9 +1,10 @@
-# AgyOS — Lista de pacotes da v1 (consumida pelo pacstrap)
-# Todos conferidos nos repositorios core/extra do Arch Linux em 2026-12-21.
-# Fora da v1 por decisao: pandoc-cli (241 pacotes Haskell), btop, pipewire-jack, seatd,
-# antigravity-cli (instalado no primeiro boot via script oficial) e BrowserOS neo (AppImage).
+# AgyOS — Lista de pacotes BASE da ISO (consumida pelo pacstrap)
+# Reconciliada com o commit c0535f4 e com a reuniao pre-ISO de 24/12/2026.
+# Todos conferidos em core/extra do Arch Linux em 2026-12-24.
+# Sob demanda: veja packages/pacotes-sob-demanda.txt.
+# Nunca entra: flatpak, sober, caches, perfis/credenciais, arquivos de teste.
 
-# Base e boot
+# Nucleo Arch e boot
 base
 linux
 linux-firmware
@@ -12,12 +13,13 @@ btrfs-progs
 dosfstools
 efibootmgr
 
-# Rede e Bluetooth
+# Rede, SSH e Bluetooth
 networkmanager
+openssh
 bluez
 bluez-utils
 
-# Audio
+# Audio (PipeWire + WirePlumber)
 pipewire
 pipewire-alsa
 pipewire-pulse
@@ -28,20 +30,28 @@ zram-generator
 snapper
 snap-pac
 
-# Login e ambiente grafico minimo
+# Tela inicial de login grafica (imagem/logo + letras grandes)
 greetd
-greetd-tuigreet
+greetd-gtkgreet
+cage
+swaybg
+
+# Ambiente minimo Wayland
 labwc
 foot
 fuzzel
 mako
+waybar
+swaylock
+swayidle
 wl-clipboard
+xdg-utils
 grim
 slurp
 brightnessctl
 libnotify
 
-# Video Intel HD 520, deps BrowserOS neo e portais
+# Video Intel HD 520, dependencias do BrowserOS neo e portais
 mesa
 vulkan-intel
 intel-media-driver
@@ -59,28 +69,36 @@ noto-fonts
 ttf-dejavu
 ttf-jetbrains-mono-nerd
 
-# Busca, arquivos e extracao para o agente
+# Visualizadores leves (imagem, PDF, midia)
+imv
+zathura
+zathura-pdf-poppler
+mpv
+
+# Busca, arquivos, edicao, compactacao e backup
 fd
 ripgrep
 fzf
 zoxide
 yazi
+micro
 poppler
-tesseract
-tesseract-data-por
 perl-image-exiftool
-
-# Utilitarios, backup, AppImage, automacao, rede privada e FS do HD secundario
 git
 python
 restic
-jq
-curl
+7zip
 unzip
 tar
+jq
+curl
 fuse2
+
+# Automacao (maos) e rede privada (Tailscale Serve)
 ydotool
 tailscale
+
+# Utilitarios basicos e suporte a FS do HD secundario
 bash-completion
 sudo
 nano

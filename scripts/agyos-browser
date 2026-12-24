@@ -13,8 +13,9 @@ usage() {
 Uso: agyos-browser [opcao]
 
 Opcoes:
-  (sem opcao)   Abre o BrowserOS neo em segundo plano se nao estiver aberto
-  --check       Verifica se o servidor MCP responde em $MCP_URL
+  (sem opcao)      Abre o BrowserOS neo em segundo plano se nao estiver aberto
+  --open <alvo>    Abre uma URL ou documento (.pdf/.docx/.html) no BrowserOS neo
+  --check          Verifica se o servidor MCP responde em $MCP_URL
   --setup-mcp   Registra o MCP do BrowserOS neo no agy (agy mcp add)
   --wait        Aguarda ate 20s o MCP responder (util para o agy)
   --stop        Encerra o BrowserOS neo para liberar RAM
@@ -80,6 +81,18 @@ case "$action" in
             echo "Nenhum processo do BrowserOS neo encontrado."
         fi
         ;;
+    --open)
+        target="${2:-}"
+        [ -n "$target" ] || { echo "Uso: agyos-browser --open <url-ou-arquivo>" >&2; exit 1; }
+        if [ ! -x "$APPIMAGE" ]; then
+            echo "BrowserOS neo nao encontrado em $APPIMAGE. Rode: agyos-browser-update" >&2
+            exit 1
+        fi
+        mkdir -p "$(dirname "$LOG_FILE")"
+        nohup "$APPIMAGE" --ozone-platform=wayland --enable-features=UseOzonePlatform "$target" >>"$LOG_FILE" 2>&1 &
+        disown
+        echo "Abrindo '$target' no BrowserOS neo..."
+        ;;
     launch)
         if [ ! -x "$APPIMAGE" ]; then
             echo "BrowserOS neo nao encontrado em $APPIMAGE" >&2
@@ -96,7 +109,8 @@ case "$action" in
         mkdir -p "$(dirname "$LOG_FILE")"
         # Flags conservadoras para Wayland e 4 GB de RAM.
         nohup "$APPIMAGE" \
-            --ozone-platform-hint=auto \
+            --ozone-platform=wayland \
+            --enable-features=UseOzonePlatform \
             >>"$LOG_FILE" 2>&1 &
         disown
 

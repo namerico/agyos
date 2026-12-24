@@ -1,0 +1,8 @@
+[Desktop Entry]
+Type=Application
+Name=BrowserOS neo
+Comment=Navegador controlado pelo agy via MCP (porta 9010)
+Exec=sh -c '"$HOME/.local/bin/agyos-browser" --open %u'
+Terminal=false
+Categories=Network;WebBrowser;
+MimeType=text/html;text/xml;application/xhtml+xml;application/pdf;application/vnd.openxmlformats-officedocument.wordprocessingml.document;application/vnd.openxmlformats-officedocument.spreadsheetml.sheet;application/vnd.openxmlformats-officedocument.presentationml.presentation;

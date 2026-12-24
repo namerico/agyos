@@ -1,0 +1,44 @@
+* {
+    border: none;
+    border-radius: 0;
+    font-family: "JetBrainsMono Nerd Font", "Noto Sans", sans-serif;
+    font-size: 12px;
+    font-weight: 700;
+    min-height: 0;
+}
+
+window#waybar {
+    background: rgba(8, 12, 22, 0.94);
+    color: #e2e8f0;
+    border-bottom: 1px solid rgba(94, 200, 255, 0.25);
+}
+
+#custom-logo {
+    color: #7dd3fc;
+    padding: 0 10px;
+}
+
+#taskbar button {
+    color: #94a3b8;
+    padding: 0 8px;
+}
+
+#taskbar button.active {
+    color: #f8fafc;
+    background: rgba(94, 200, 255, 0.18);
+}
+
+#clock {
+    color: #f8fafc;
+}
+
+#network,
+#pulseaudio,
+#memory {
+    padding: 0 10px;
+    color: #dbeafe;
+}
+
+#memory {
+    color: #c4b5fd;
+}

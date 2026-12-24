@@ -1,11 +1,17 @@
 #!/bin/sh
-# AgyOS — Inicializacao minima do labwc (sem barra, sem navegador automatico).
+# AgyOS — Inicializacao minima do labwc (com waybar leve, swaybg e swayidle).
 
-# Garante que servicos de usuario (PipeWire, xdg-desktop-portal) recebam WAYLAND_DISPLAY.
 dbus-update-activation-environment --systemd WAYLAND_DISPLAY XDG_CURRENT_DESKTOP >/dev/null 2>&1 || true
 
-# Daemon de notificacoes minimo.
-mako >/dev/null 2>&1 &
+# Papel de parede limpo do AgyOS
+swaybg -i /etc/greetd/agyos-login.jpg -m fill >/dev/null 2>&1 &
 
-# Terminal principal em tela cheia com a sessao do agy (cai em bash se o agy sair).
-foot -F -a agyos-main -e "$HOME/.local/bin/agyos-session" >/dev/null 2>&1 &
+# Notificacoes e barra enxuta
+mako >/dev/null 2>&1 &
+waybar >/dev/null 2>&1 &
+
+# Bloqueio por inatividade (10 min)
+swayidle -w timeout 600 'swaylock -f' before-sleep 'swaylock -f' >/dev/null 2>&1 &
+
+# Terminal principal maximizado com a sessao do agy (deixa a waybar visivel no topo)
+foot -m -a agyos-main -e "$HOME/.local/bin/agyos-session" >/dev/null 2>&1 &

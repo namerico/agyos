@@ -22,14 +22,20 @@ if [ -z "$snap_id" ] && command -v fzf >/dev/null 2>&1; then
         | tail -n +3 \
         | fzf --prompt="Escolha o snapshot para reverter > " --height=40% --reverse || true
     )"
-    [ -z "$choice" ] && { echo "Cancelado."; exit 0; }
+    if [ -z "$choice" ]; then
+        echo "Cancelado."
+        exit 0
+    fi
     snap_id="$(awk '{print $1}' <<<"$choice")"
 fi
 
 if [ -z "$snap_id" ]; then
     printf "Numero do snapshot para restaurar (Enter cancela): "
     read -r snap_id
-    [ -z "$snap_id" ] && { echo "Cancelado."; exit 0; }
+    if [ -z "$snap_id" ]; then
+        echo "Cancelado."
+        exit 0
+    fi
 fi
 
 if ! [[ "$snap_id" =~ ^[0-9]+$ ]]; then

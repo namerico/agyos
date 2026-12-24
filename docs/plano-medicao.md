@@ -11,9 +11,19 @@ O AgyOS existe para ser leve de verdade em **4 GB de RAM** e evoluir com base em
 | Uso real sem travar (`agy` + BrowserOS neo poucas abas) | Sem travamento nem swap thrashing | Abrir `agy` + BrowserOS neo (3–4 abas) e checar `free -m` / `htop` | `~/agente/medicoes.md` |
 | Tempo de boot | Registrar linha de base e evitar regressão | `systemd-analyze` e top 10 de `blame` (incluídos no `agyos-medir`) | `~/agente/medicoes.md` |
 
+## Resultados medidos até 24/12/2026
+
+| Ambiente / Marco | RAM em repouso (sem browser) | RAM com BrowserOS neo | Disco `/` | Boot total | Pacotes (total / explícitos) |
+|---|---:|---:|---:|---:|---:|
+| **Meta v1** | **< 800 MB** | Uso fluido | **< 12 GB** | Linha de base | Mínimo útil |
+| **VM limpa QEMU/KVM (4 GB RAM, 32 GB virtio)** — 24/12/2026 | **665 MiB** (`labwc`+`waybar`+`foot`+`agy`) | **966 MiB** (tela inicial, 0 abas pesadas) | **3,54–3,59 GiB** (com `agy`, BrowserOS neo, Obscura, DeskDive, OfficeCLI) | **6,070 s** (`751 ms` + `1,388 s` + `3,930 s`) | **508 / 79** *(+`xdg-utils` na build final)* |
+| **IdeaPad 320-14IKB real (i3-6006U, 4 GB RAM, uso diário)** — 24/12/2026 | _pendente fechar extras_ | **2066 MiB** (uso real) | **10,05 GiB** (com uso real) | **14,2 s** | **582 / 89** |
+
+> A diferença de disco e RAM entre a VM limpa (`3,59 GiB` / `966 MiB`) e o IdeaPad em uso (`10,05 GiB` / `2066 MiB`) mostra bem o peso do que se acumula depois da instalação: abas abertas, perfis, caches e extras fora da ISO.
+
 ## Quando medir
 
-1. **Primeiro boot limpo** (logo após instalar `agy` + BrowserOS neo, mas com BrowserOS **fechado**):
+1. **Primeiro boot limpo** (BrowserOS **fechado**):
    ```bash
    agyos-medir --save --label "primeiro-boot-limpo"
    ```
@@ -21,7 +31,7 @@ O AgyOS existe para ser leve de verdade em **4 GB de RAM** e evoluir com base em
    ```bash
    agyos-medir --save --label "carga-agy-browser-3-abas"
    ```
-3. **Antes e depois de qualquer mudança estrutural** (enxugar `linux-firmware`, trocar fonte, ligar serviço novo, atualizar kernel):
+3. **Antes e depois de qualquer mudança estrutural** (enxugar `linux-firmware`, ligar serviço novo, atualizar kernel):
    ```bash
    agyos-medir --save --label "antes: enxugar linux-firmware"
    # faz a mudanca e reinicia se necessario
@@ -31,16 +41,6 @@ O AgyOS existe para ser leve de verdade em **4 GB de RAM** e evoluir com base em
 ## Detalhamento útil quando algo passar da meta
 
 - **Quem está comendo RAM:** `ps -eo rss,comm --sort=-rss | head -n 15` (em KiB).
-- **Quem está comendo disco no SSD:** `sudo du -xhd2 / | sort -h | tail -n 20` (vai pedir tua senha).
+- **Quem está comendo disco no SSD:** `sudo du -xhd2 / | sort -h | tail -n 20` (pede sua senha).
 - **Quanto os snapshots ocupam:** `sudo btrfs filesystem du -s /.snapshots/*` (ou `sudo /usr/bin/snapper -c root list`).
 - **Tamanho do BrowserOS neo (atual + anterior):** `du -sh ~/.local/opt/browseros/versions/*`.
-
-## Tabela de referência para acompanhar evolução
-
-Copie os resultados reais de `~/agente/medicoes.md` quando quiser comparar marcos:
-
-| Data | Marco | RAM em repouso | RAM c/ browser (3 abas) | Disco `/` | Boot total | Decisão |
-|---|---|---:|---:|---:|---:|---|
-| _pendente_ | Primeiro boot limpo | _?_ MiB | — | _?_ GiB | _?_ s | Linha de base |
-| _pendente_ | Após enxugar `linux-firmware` | _?_ MiB | — | _?_ GiB | _?_ s | Manter / reverter |
-| _pendente_ | 1 semana de uso real | _?_ MiB | _?_ MiB | _?_ GiB | _?_ s | Avaliar cortes |

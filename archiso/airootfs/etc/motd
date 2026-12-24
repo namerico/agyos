@@ -1,0 +1,9 @@
+AgyOS — Midia live de instalacao (UEFI, x86_64)
+O instalador guiado fica em: /opt/agyos-kit/install.sh
+
+Comandos uteis:
+  bash /opt/agyos-kit/install.sh            # inicia ou detecta instalacao parcial
+  bash /opt/agyos-kit/install.sh --resume   # retoma sem reparticionar o SSD
+  iwctl                                     # conecta no Wi-Fi antes de instalar
+
+A ISO e limpa e generica: nenhum dado pessoal, conta ou cache vem junto.

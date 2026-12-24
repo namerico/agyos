@@ -1,0 +1,13 @@
+image=/etc/greetd/agyos-login.jpg
+scaling=fill
+font=JetBrainsMono Nerd Font
+font-size=20
+indicator-radius=90
+indicator-thickness=8
+ring-color=5ec8ff
+key-hl-color=a78bfa
+inside-color=080c16cc
+text-color=f8fafc
+line-color=00000000
+separator-color=00000000
+show-failed-attempts
