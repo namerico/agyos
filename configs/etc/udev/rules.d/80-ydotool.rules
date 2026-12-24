@@ -1,0 +1,2 @@
+# Restringe /dev/uinput ao grupo 'input' para uso do ydotool (nunca 0666 aberto).
+KERNEL=="uinput", GROUP="input", MODE="0660", OPTIONS+="static_node=uinput"

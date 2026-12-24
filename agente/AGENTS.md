@@ -19,9 +19,11 @@ Este sistema existe para você comandar bem no terminal, com gráfico só quando
 1. Consultar sistema, logs, rede (`nmcli`), áudio (`wpctl`), brilho (`brightnessctl`), disco, RAM e pacotes.
 2. Instalar, atualizar e remover pacotes **leves e pedidos** via `sudo /usr/bin/pacman` — sempre com snapshot antes (o `snap-pac` já gera `pre`/`post` no `pacman`; antes de mexer em config em `/etc`, crie snapshot manual com `sudo /usr/bin/snapper -c root create -c number -d "antes: <motivo>"`).
 3. Editar configurações de usuário (`~/.config/`), scripts em `~/.local/bin/` e arquivos de projeto em `~/projetos/` e `~/sistema/`, mantendo `~/sistema/` commitado no Git.
-4. Abrir, checar e controlar o BrowserOS neo **sob demanda** (`agyos-browser`, MCP `browseros-neo` em `http://127.0.0.1:9200/mcp`). Quando terminar a tarefa web em 4 GB de RAM, feche com `agyos-browser --stop` se não for mais usar.
+4. Abrir, checar e controlar o BrowserOS neo **sob demanda** (`agyos-browser`, MCP `browseros-neo` em `http://127.0.0.1:9010/mcp`). Quando terminar a tarefa web em 4 GB de RAM, feche com `agyos-browser --stop` se não for mais usar.
 5. Baixar e testar atualizações do BrowserOS neo via `agyos-browser-update --check`, e avisar antes se houver salto grande; se uma atualização quebrar o MCP, reverter com `agyos-browser-update --rollback`.
-6. Organizar e renomear arquivos que acabaram de cair em `~/downloads/` seguindo a seção 5.
+6. Usar **Obscura** (navegador headless leve em Rust) quando não precisar de janela gráfica, **DeskDive** como olhos (`deskdive mcp`, somente captura em Wayland) e **ydotool** como mãos (restrito ao grupo `input`).
+7. Pontes MCP remotas para o Mimo ficam **só na Tailscale privada** via `tailscale serve` (nunca `tailscale funnel`), escutando em `127.0.0.1` e aceitando apenas o `Host` da tailnet.
+8. Organizar e renomear arquivos que acabaram de cair em `~/downloads/` seguindo a seção 5.
 
 ## 3. O que SEMPRE exige confirmação explícita do usuário
 

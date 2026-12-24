@@ -1,0 +1,37 @@
+# Template PipeWire para corrigir cancelamento de fase (180 graus) no microfone interno do IdeaPad.
+# Quando L e R vem invertidos, somar os dois para mono anula a voz. Este filtro cria uma entrada
+# mono limpa isolando o canal esquerdo (FL). Ative com: agyos-mic-fix --apply
+context.modules = [
+    { name = libpipewire-module-filter-chain
+        args = {
+            node.description = "Microfone Interno (Fase Corrigida)"
+            media.name       = "Microfone Interno (Fase Corrigida)"
+            filter.graph = {
+                nodes = [
+                    {
+                        type   = builtin
+                        name   = isolate_fl
+                        label  = mixer
+                        control = {
+                            "Gain 1" = 1.0
+                            "Gain 2" = 0.0
+                        }
+                    }
+                ]
+                inputs  = [ "isolate_fl:In 1" "isolate_fl:In 2" ]
+                outputs = [ "isolate_fl:Out" ]
+            }
+            audio.position = [ MONO ]
+            capture.props = {
+                node.name      = "effect_input.agyos_mic_phase_fix"
+                node.passive   = true
+                target.object  = "__MIC_SOURCE__"
+            }
+            playback.props = {
+                node.name   = "effect_output.agyos_mic_phase_fix"
+                media.class = Audio/Source
+                audio.position = [ MONO ]
+            }
+        }
+    }
+]

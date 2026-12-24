@@ -72,9 +72,10 @@ Quando cair no prompt `root@archiso ~ #`:
    - Redigitar o mesmo caminho.
    - Digitar exatamente: `APAGAR TODO O SSD`.
 4. Depois ele pergunta a partição do **HD de 500 GB** (ex.: `/dev/sdb1`). Se não tiver certeza na hora, aperte **Enter** para pular e configurar depois com calma. Ele **nunca** formata esse HD — só lê o UUID e o tipo de filesystem e grava uma linha com `nofail` no `/etc/fstab`.
-5. **Onde você digita senhas:** dentro da etapa do `arch-chroot`, o script vai pedir:
-   - **Senha do `root`** (duas vezes — nada aparece enquanto digita, normal).
-   - **Senha do usuário `namericonunes`** (duas vezes).
+5. **Onde você digita senhas:** dentro da etapa do `arch-chroot` (agora executada via arquivo `/tmp/agyos-chroot.sh`, com `/dev/tty` livre), o script vai pedir:
+   - **Senha do `root`** (duas vezes — nada aparece enquanto digita; se errar, ele repete até coincidir).
+   - **Senha do usuário `namericonunes`** (duas vezes; mesmo comportamento).
+   - **Se a instalação parar no meio depois de particionar:** rode `bash install.sh --resume`. Ele detecta as partições e pula o `sfdisk`/`mkfs` sem apagar nada que já foi instalado.
 6. No fim, quando aparecer `Instalacao base concluida!`:
    ```bash
    umount -R /mnt
@@ -84,7 +85,7 @@ Quando cair no prompt `root@archiso ~ #`:
 
 ---
 
-## 3. Primeiro boot e instalação do `agy` e do BrowserOS neo
+## 3. Primeiro boot e etapas guiadas (como usuário comum)
 
 1. O notebook deve cair na tela de login em texto do **`tuigreet`**.
    - Usuário: `namericonunes`
@@ -93,9 +94,9 @@ Quando cair no prompt `root@archiso ~ #`:
 3. Conecte no Wi-Fi pelo `nmcli` (agora quem manda na rede é o NetworkManager):
    ```bash
    nmcli device wifi list
-   nmcli device wifi connect "NOME_DA_REDE" password "SUA_SENHA"
+   nmcli --ask device wifi connect "NOME_DA_REDE"
    ```
-   *(Prefere não deixar a senha no histórico do bash? Use `nmcli --ask device wifi connect "NOME_DA_REDE"`.)*
+   *(Usar `--ask` evita deixar a senha do Wi-Fi no histórico do bash.)*
 4. Instale o **`agy`** como usuário comum (script oficial da Google, valida SHA-512):
    ```bash
    curl -fsSL https://antigravity.google/cli/install.sh | bash
@@ -104,13 +105,34 @@ Quando cair no prompt `root@archiso ~ #`:
    ```bash
    agy login
    ```
-5. Baixe e ative o **BrowserOS neo** (AppImage oficial, valida SHA-256) e registre o MCP no `agy`:
+5. Baixe e ative o **BrowserOS neo** (AppImage oficial, valida SHA-256) e registre o MCP na porta **`9010`**:
    ```bash
    agyos-browser-update
    agyos-browser --setup-mcp
    agy mcp list
    ```
-6. Confira se o `agy` abre na pasta `~/agente` com `--mode accept-edits`:
+6. **Se o microfone interno soar mudo ou oco (fase invertida 180° no IdeaPad):**
+   ```bash
+   agyos-mic-fix --apply
+   ```
+   *(Para desfazer em qualquer outro PC: `agyos-mic-fix --revert`.)*
+7. **Ferramentas opcionais do agente (guiadas, com confirmação e SHA-256):**
+   - **Obscura** (navegador invisível em Rust) e **DeskDive** (olhos via MCP; em Wayland faz captura):
+     ```bash
+     agyos-tools-setup --all
+     ```
+   - **ydotool** (mãos em Wayland, restrito ao grupo `input` via udev `0660`):
+     ```bash
+     systemctl --user enable --now ydotoold.service
+     ```
+   - **Pontes MCP privadas na Tailscale (somente `tailscale serve`, nunca Funnel):**
+     ```bash
+     agyos-tailscale-setup --login
+     agyos-tailscale-setup --enable
+     agyos-mcp-bridge
+     ```
+     O script `agyos-tailscale-setup --login` abre a autenticação da Tailscale só quando você confirma. A ponte `agyos-mcp-bridge` escuta exclusivamente em `127.0.0.1:9011` e recusa qualquer requisição cujo header `Host` não bata com o endereço da sua tailnet.
+8. Confira se o `agy` abre na pasta `~/agente` com `--mode accept-edits`:
    ```bash
    agy-ok
    ```

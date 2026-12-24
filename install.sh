@@ -1,17 +1,40 @@
 #!/usr/bin/env bash
 # install.sh — Instalador reproduzivel do AgyOS (rodar a partir da ISO live do Arch Linux em UEFI).
-# ATENCAO: este script apaga APENAS o SSD que voce confirmar explicitamente duas vezes.
-#          O HD secundario (/mnt/arquivo) NUNCA e formatado.
+# ATENCAO:
+#   - Em nova instalacao, apaga APENAS o SSD confirmado duas vezes (trava dupla).
+#   - Em modo retomada (--resume), NAO reparticiona nem apaga nada que ja foi instalado.
+#   - O HD secundario (/mnt/arquivo) NUNCA e formatado.
 set -euo pipefail
 
 KIT_SRC="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 KIT_DIR="/root/agyos-kit"
+STATE_FILE="/mnt/var/lib/agyos-install.state"
 AGYOS_USER="namericonunes"
 AGYOS_HOST="agyos"
 TIMEZONE="America/Sao_Paulo"
 KEYMAP="br-abnt2"
 UID_USER="1000"
 GID_USER="1000"
+
+MODE="ask"
+if [ "${1:-}" = "--resume" ]; then
+    MODE="resume"
+elif [ "${1:-}" = "-h" ] || [ "${1:-}" = "--help" ]; then
+    cat <<EOF
+Uso: bash install.sh [--resume]
+
+Opcoes:
+  (sem opcao)  Pergunta se e nova instalacao ou retomada (detecta instalacao parcial em /mnt)
+  --resume     Retoma uma instalacao existente sem reparticionar nem formatar o SSD
+EOF
+    exit 0
+fi
+
+SSD_DISK=""
+EFI_PART=""
+ROOT_PART=""
+ROOT_PARTUUID=""
+DATA_FSTAB_LINE=""
 
 die() {
     echo "ERRO: $*" >&2
@@ -21,6 +44,18 @@ die() {
 info() {
     echo ""
     echo "==> $*"
+}
+
+mark_done() {
+    mkdir -p "$(dirname "$STATE_FILE")"
+    touch "$STATE_FILE"
+    if ! grep -qxF "$1" "$STATE_FILE"; then
+        printf '%s\n' "$1" >> "$STATE_FILE"
+    fi
+}
+
+is_done() {
+    [ -f "$STATE_FILE" ] && grep -qxF "$1" "$STATE_FILE"
 }
 
 check_prereqs() {
@@ -35,7 +70,15 @@ check_prereqs() {
         "$KIT_SRC/configs/etc/sudoers.d/agyos" \
         "$KIT_SRC/configs/etc/greetd/config.toml" \
         "$KIT_SRC/configs/etc/snapper/configs/root" \
+        "$KIT_SRC/configs/etc/udev/rules.d/80-ydotool.rules" \
+        "$KIT_SRC/configs/etc/pipewire/10-mic-phase-fix.conf.template" \
+        "$KIT_SRC/configs/home/config/systemd/user/ydotoold.service" \
         "$KIT_SRC/scripts/agyos-session" \
+        "$KIT_SRC/scripts/agyos-browser" \
+        "$KIT_SRC/scripts/agyos-mic-fix" \
+        "$KIT_SRC/scripts/agyos-tools-setup" \
+        "$KIT_SRC/scripts/agyos-mcp-bridge" \
+        "$KIT_SRC/scripts/agyos-tailscale-setup" \
         "$KIT_SRC/agente/AGENTS.md"; do
         [ -e "$req" ] || die "Arquivo obrigatorio ausente no kit: $req"
     done
@@ -66,7 +109,42 @@ stage_kit() {
     cd "$KIT_DIR" || die "Nao foi possivel entrar em $KIT_DIR."
 }
 
-select_disks() {
+choose_mode() {
+    if [ "$MODE" = "resume" ]; then
+        info "Modo retomada ativado (--resume). Nenhum disco sera reparticionado ou formatado."
+        return 0
+    fi
+
+    if [ -f "$STATE_FILE" ] || [ -x /mnt/usr/bin/pacman ]; then
+        echo ""
+        echo "Detectada instalacao existente em /mnt."
+        printf "Deseja RETOMAR sem apagar o que ja foi instalado? [S/n] "
+        read -r ans
+        case "$ans" in
+            n|N|nao|NAO)
+                MODE="fresh"
+                ;;
+            *)
+                MODE="resume"
+                return 0
+                ;;
+        esac
+    fi
+
+    echo ""
+    echo "Escolha o modo de instalacao:"
+    echo "  [1] Nova instalacao (apaga o SSD que voce confirmar duas vezes)"
+    echo "  [2] Retomar instalacao existente (NAO apaga nem reparticiona)"
+    printf "Opcao [1/2]: "
+    read -r opt
+    case "$opt" in
+        2) MODE="resume" ;;
+        1) MODE="fresh" ;;
+        *) die "Opcao invalida: $opt. Nada foi alterado." ;;
+    esac
+}
+
+select_disks_fresh() {
     info "Discos e particoes detectados:"
     lsblk -o NAME,PATH,SIZE,TYPE,TRAN,MODEL,FSTYPE,LABEL,MOUNTPOINTS
     echo ""
@@ -144,6 +222,43 @@ select_disks() {
     fi
 }
 
+resume_mount() {
+    info "Preparando retomada sem formatar nenhum disco..."
+    if mountpoint -q /mnt && [ "$(findmnt -no FSTYPE /mnt 2>/dev/null || true)" = "btrfs" ]; then
+        ROOT_PART="$(findmnt -no SOURCE /mnt | sed 's/\[.*\]$//')"
+        EFI_PART="$(findmnt -no SOURCE /mnt/boot 2>/dev/null || true)"
+        echo "Reaproveitando /mnt ja montado ($ROOT_PART)."
+    else
+        lsblk -o NAME,PATH,SIZE,TYPE,TRAN,MODEL,FSTYPE,LABEL,MOUNTPOINTS
+        echo ""
+        printf "Informe a particao raiz Btrfs ja criada (ex.: /dev/sda2): "
+        read -r ROOT_PART
+        [ -b "$ROOT_PART" ] || die "Particao invalida: $ROOT_PART"
+        [ "$(blkid -s TYPE -o value "$ROOT_PART" || true)" = "btrfs" ] || die "$ROOT_PART nao e Btrfs. Nada foi alterado."
+
+        printf "Informe a particao EFI FAT32 ja criada (ex.: /dev/sda1): "
+        read -r EFI_PART
+        [ -b "$EFI_PART" ] || die "Particao EFI invalida: $EFI_PART"
+        [ "$(blkid -s TYPE -o value "$EFI_PART" || true)" = "vfat" ] || die "$EFI_PART nao e FAT32. Nada foi alterado."
+
+        local btrfs_opts="noatime,compress=zstd:3,space_cache=v2"
+        umount -R /mnt 2>/dev/null || true
+        mount -o "${btrfs_opts},subvol=@" "$ROOT_PART" /mnt \
+            || die "Nao foi possivel montar subvolume @ de $ROOT_PART."
+        mkdir -p /mnt/home /mnt/.snapshots /mnt/boot /mnt/mnt/arquivo
+        mount -o "${btrfs_opts},subvol=@home" "$ROOT_PART" /mnt/home \
+            || die "Nao foi possivel montar subvolume @home de $ROOT_PART."
+        mount -o "${btrfs_opts},subvol=@snapshots" "$ROOT_PART" /mnt/.snapshots \
+            || die "Nao foi possivel montar subvolume @snapshots de $ROOT_PART."
+        mount "$EFI_PART" /mnt/boot \
+            || die "Nao foi possivel montar $EFI_PART em /mnt/boot."
+    fi
+
+    ROOT_PARTUUID="$(blkid -s PARTUUID -o value "$ROOT_PART")"
+    [ -n "$ROOT_PARTUUID" ] || die "Nao foi possivel ler PARTUUID de $ROOT_PART."
+    mark_done "partitioned"
+}
+
 partition_and_mount() {
     info "Particionando $SSD_DISK (GPT: 512M EFI + resto Btrfs)..."
     umount -R /mnt 2>/dev/null || true
@@ -183,29 +298,42 @@ EOF
 
     ROOT_PARTUUID="$(blkid -s PARTUUID -o value "$ROOT_PART")"
     [ -n "$ROOT_PARTUUID" ] || die "Nao foi possivel ler PARTUUID de $ROOT_PART."
+    mark_done "partitioned"
 }
 
 install_packages() {
+    if is_done "packages_installed" || { [ "$MODE" = "resume" ] && [ -x /mnt/usr/bin/pacman ] && [ -x /mnt/usr/bin/greetd ] && [ -x /mnt/usr/bin/ydotool ] && [ -x /mnt/usr/bin/tailscale ]; }; then
+        info "Pacotes ja instalados em /mnt — pulando pacstrap."
+        mark_done "packages_installed"
+        return 0
+    fi
     info "Instalando pacotes da v1 (packages/pacotes-base.txt)..."
     mapfile -t pkgs < <(grep -vE '^\s*(#|$)' "$KIT_DIR/packages/pacotes-base.txt")
     [ "${#pkgs[@]}" -gt 0 ] || die "Lista de pacotes vazia."
     pacstrap -K /mnt "${pkgs[@]}"
+    mark_done "packages_installed"
 }
 
 configure_fstab() {
+    if is_done "fstab_done" || { [ "$MODE" = "resume" ] && [ -s /mnt/etc/fstab ] && grep -qE 'subvol=/?@([,[:space:]]|$)' /mnt/etc/fstab; }; then
+        info "/etc/fstab ja preenchido — mantendo como esta."
+        mark_done "fstab_done"
+        return 0
+    fi
     info "Gerando /etc/fstab..."
     genfstab -U /mnt >> /mnt/etc/fstab
     if [ -n "$DATA_FSTAB_LINE" ]; then
         printf '\n# HD secundario de 500 GB (preservado, nunca formatado pelo instalador)\n%s\n' \
             "$DATA_FSTAB_LINE" >> /mnt/etc/fstab
     fi
+    mark_done "fstab_done"
 }
 
 copy_configs_and_kit() {
     info "Copiando configuracoes de sistema e boot..."
     install -d /mnt/etc/greetd /mnt/etc/systemd/journald.conf.d /mnt/etc/sudoers.d \
                /mnt/etc/snapper/configs /mnt/etc/conf.d /mnt/etc/NetworkManager/conf.d \
-               /mnt/boot/loader/entries
+               /mnt/etc/udev/rules.d /mnt/etc/pipewire /mnt/boot/loader/entries
 
     install -m 0644 "$KIT_DIR/configs/etc/greetd/config.toml" /mnt/etc/greetd/config.toml
     install -m 0644 "$KIT_DIR/configs/etc/systemd/zram-generator.conf" /mnt/etc/systemd/zram-generator.conf
@@ -215,6 +343,8 @@ copy_configs_and_kit() {
     install -m 0644 "$KIT_DIR/configs/etc/locale.conf" /mnt/etc/locale.conf
     install -m 0644 "$KIT_DIR/configs/etc/vconsole.conf" /mnt/etc/vconsole.conf
     install -m 0644 "$KIT_DIR/configs/etc/NetworkManager/conf.d/agyos.conf" /mnt/etc/NetworkManager/conf.d/agyos.conf
+    install -m 0644 "$KIT_DIR/configs/etc/udev/rules.d/80-ydotool.rules" /mnt/etc/udev/rules.d/80-ydotool.rules
+    install -m 0644 "$KIT_DIR/configs/etc/pipewire/10-mic-phase-fix.conf.template" /mnt/etc/pipewire/10-mic-phase-fix.conf.template
     printf 'SNAPPER_CONFIGS="root"\n' > /mnt/etc/conf.d/snapper
 
     install -m 0644 "$KIT_DIR/configs/boot/loader.conf" /mnt/boot/loader/loader.conf
@@ -225,16 +355,52 @@ copy_configs_and_kit() {
     # Copia o kit para /tmp/agyos-kit dentro do chroot para popular o home depois que o usuario existir.
     rm -rf /mnt/tmp/agyos-kit
     cp -a "$KIT_DIR" /mnt/tmp/agyos-kit
+    mark_done "configs_copied"
 }
 
 configure_chroot() {
-    info "Configurando sistema dentro do arch-chroot..."
-    arch-chroot /mnt /bin/bash -euo pipefail -s -- "$AGYOS_USER" "$AGYOS_HOST" "$TIMEZONE" "$UID_USER" "$GID_USER" <<'CHROOT'
+    info "Configurando sistema dentro do arch-chroot (script em arquivo para preservar o teclado interativo)..."
+
+    cat > /mnt/tmp/agyos-chroot.sh <<'CHROOT'
+#!/usr/bin/env bash
+set -euo pipefail
+
 AGYOS_USER="$1"
 AGYOS_HOST="$2"
 TIMEZONE="$3"
 UID_USER="$4"
 GID_USER="$5"
+
+set_password() {
+    local target="$1"
+    local label="$2"
+    local status=""
+
+    if [ ! -r /dev/tty ]; then
+        echo "ERRO: nenhum terminal interativo (/dev/tty) disponivel para definir a senha de ${label}." >&2
+        exit 1
+    fi
+
+    status="$(passwd -S "$target" 2>/dev/null | awk '{print $2}' || true)"
+    if [ "$status" = "P" ]; then
+        printf "\nA senha de %s ja esta definida. Manter a atual? [S/n] " "$label"
+        read -r keep < /dev/tty
+        case "$keep" in
+            n|N|nao|NAO) ;;
+            *) echo "Mantendo senha atual de ${label}."; return 0 ;;
+        esac
+    fi
+
+    while true; do
+        echo ""
+        echo "Defina a senha de ${label} (nada aparece enquanto digita):"
+        if passwd "$target" < /dev/tty; then
+            echo "OK: senha de ${label} definida."
+            break
+        fi
+        echo "As senhas nao coincidiram ou houve falha. Vamos tentar de novo."
+    done
+}
 
 ln -sf "/usr/share/zoneinfo/${TIMEZONE}" /etc/localtime
 hwclock --systohc
@@ -254,15 +420,12 @@ if ! id "$AGYOS_USER" >/dev/null 2>&1; then
     useradd -m -u "$UID_USER" -g "$GID_USER" \
         -G wheel,video,audio,input,lp \
         -s /bin/bash "$AGYOS_USER"
+else
+    usermod -aG wheel,video,audio,input,lp "$AGYOS_USER"
 fi
 
-echo ""
-echo "Defina a senha do ROOT:"
-passwd
-
-echo ""
-echo "Defina a senha do usuario ${AGYOS_USER}:"
-passwd "$AGYOS_USER"
+set_password "root" "ROOT"
+set_password "$AGYOS_USER" "usuario ${AGYOS_USER}"
 
 # Permite que o usuario do grupo wheel use sudo COM senha para tudo que nao for pacman/snapper.
 sed -i 's/^# %wheel ALL=(ALL:ALL) ALL/%wheel ALL=(ALL:ALL) ALL/' /etc/sudoers
@@ -273,7 +436,8 @@ bootctl install
 
 chmod 750 /.snapshots
 
-systemctl enable greetd NetworkManager bluetooth systemd-timesyncd snapper-cleanup.timer
+# tailscaled sobe pronto para o login guiado no primeiro boot (nunca roda 'tailscale up' automatico).
+systemctl enable greetd NetworkManager bluetooth systemd-timesyncd snapper-cleanup.timer tailscaled
 
 # Estrutura de pastas minima (em portugues, sem acento) e configs do usuario.
 UHOME="/home/${AGYOS_USER}"
@@ -289,16 +453,21 @@ mkdir -p \
     "$UHOME/videos" \
     "$UHOME/.local/bin" \
     "$UHOME/.local/opt/browseros/versions" \
+    "$UHOME/.local/opt/obscura" \
+    "$UHOME/.local/opt/deskdive" \
     "$UHOME/.config/labwc" \
     "$UHOME/.config/foot" \
     "$UHOME/.config/fuzzel" \
     "$UHOME/.config/mako" \
-    "$UHOME/.config/agyos"
+    "$UHOME/.config/agyos" \
+    "$UHOME/.config/systemd/user" \
+    "$UHOME/.config/pipewire/pipewire.conf.d"
 
 cp -a "$KIT/configs/home/config/labwc/." "$UHOME/.config/labwc/"
 cp -a "$KIT/configs/home/config/foot/." "$UHOME/.config/foot/"
 cp -a "$KIT/configs/home/config/fuzzel/." "$UHOME/.config/fuzzel/"
 cp -a "$KIT/configs/home/config/mako/." "$UHOME/.config/mako/"
+cp -a "$KIT/configs/home/config/systemd/user/ydotoold.service" "$UHOME/.config/systemd/user/ydotoold.service"
 cp -a "$KIT/configs/home/bash/.bash_profile" "$UHOME/.bash_profile"
 cp -a "$KIT/configs/home/bash/.bashrc" "$UHOME/.bashrc"
 chmod +x "$UHOME/.config/labwc/autostart"
@@ -308,7 +477,7 @@ chmod +x "$UHOME/.local/bin/agyos-"*
 
 cp -a "$KIT/agente/." "$UHOME/agente/"
 
-# Espelha o kit e a lista de pacotes em ~/sistema/ e inicia o Git.
+# Espelha o kit e a lista de pacotes em ~/sistema/ e inicia/atualiza o Git.
 cp -a "$KIT/packages" "$KIT/configs" "$KIT/scripts" "$KIT/docs" "$KIT/README.md" "$KIT/install.sh" "$UHOME/sistema/"
 pacman -Qqe | sort > "$UHOME/sistema/pacotes-instalados.txt"
 
@@ -316,11 +485,15 @@ chown -R "${AGYOS_USER}:${AGYOS_USER}" "$UHOME"
 
 su - "$AGYOS_USER" -c '
     cd ~/sistema
-    git init -b main
+    if [ ! -d .git ]; then
+        git init -b main
+    fi
     git config user.name "namericonunes"
     git config user.email "namericonunes@agyos.local"
     git add .
-    git commit -m "AgyOS v1 — instalacao inicial"
+    if ! git diff --cached --quiet; then
+        git commit -m "AgyOS — instalacao inicial"
+    fi
 '
 
 rm -rf "$KIT"
@@ -332,33 +505,50 @@ else
     echo "Aviso: crie o primeiro snapshot apos o reboot com: sudo snapper -c root create -c number -d instalacao-inicial-agyos"
 fi
 CHROOT
+
+    chmod 700 /mnt/tmp/agyos-chroot.sh
+    arch-chroot /mnt /bin/bash /tmp/agyos-chroot.sh "$AGYOS_USER" "$AGYOS_HOST" "$TIMEZONE" "$UID_USER" "$GID_USER"
+    rm -f /mnt/tmp/agyos-chroot.sh
+    mark_done "chroot_done"
 }
 
 finish() {
     info "Instalacao base concluida!"
     cat <<EOF
-Proximos passos:
+Proximos passos (etapas guiadas no primeiro boot, como usuario comum):
   1. Desmonte e reinicie (retire o pendrive):
        umount -R /mnt && reboot
   2. Faca login no tuigreet com o usuario ${AGYOS_USER} e sua senha.
-  3. No primeiro boot, como usuario comum (fora do root), instale o agy:
+  3. Instale e conecte o agy:
        curl -fsSL https://antigravity.google/cli/install.sh | bash
        agy login
-  4. Instale o BrowserOS neo e registre o MCP:
+  4. Instale o BrowserOS neo e registre o MCP (porta 9010):
        agyos-browser-update
        agyos-browser --setup-mcp
-  5. Registre a primeira medicao:
+  5. Se o microfone interno tiver canais em fase invertida:
+       agyos-mic-fix --apply
+  6. Opcionais guiados (Obscura headless + DeskDive olhos + ydotool + Tailscale Serve):
+       agyos-tools-setup --all
+       agyos-tailscale-setup --login
+       agyos-tailscale-setup --enable
+       systemctl --user enable --now ydotoold.service
+  7. Registre a primeira medicao:
        agyos-medir --save --label "primeiro-boot-limpo"
 
-Siga o guia completo em ~/sistema/docs/roteiro-instalacao.md
+Guia completo em ~/sistema/docs/roteiro-instalacao.md
 EOF
 }
 
 main() {
     check_prereqs
     stage_kit
-    select_disks
-    partition_and_mount
+    choose_mode
+    if [ "$MODE" = "resume" ]; then
+        resume_mount
+    else
+        select_disks_fresh
+        partition_and_mount
+    fi
     install_packages
     configure_fstab
     copy_configs_and_kit

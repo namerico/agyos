@@ -1,0 +1,98 @@
+#!/usr/bin/env bash
+# agyos-tailscale-setup — Etapa guiada para publicar as pontes MCP SO na Tailscale (Serve, NUNCA Funnel).
+set -euo pipefail
+
+HOST_FILE="$HOME/.config/agyos/tailnet-host"
+BROWSEROS_PORT="9010"
+BRIDGE_PORT="9011"
+
+usage() {
+    cat <<EOF
+Uso: agyos-tailscale-setup [--status | --login | --enable | --disable]
+
+Regras de seguranca:
+  - Publica apenas com 'tailscale serve' (privado dentro da sua tailnet).
+  - NUNCA usa 'tailscale funnel' (exposicao publica bloqueada).
+  - Login na Tailscale e sempre feito por voce de forma interativa.
+
+Opcoes:
+  --status   Mostra status da Tailscale, host salvo e regras do serve
+  --login    Etapa guiada para rodar 'sudo tailscale up' e salvar o FQDN da tailnet
+  --enable   Publica BrowserOS neo (:$BROWSEROS_PORT), DeskDive e ydotool (ponte :$BRIDGE_PORT) via tailscale serve
+  --disable  Remove todas as regras do tailscale serve
+EOF
+}
+
+get_tailnet_host() {
+    if ! command -v tailscale >/dev/null 2>&1 || ! command -v jq >/dev/null 2>&1; then
+        echo ""
+        return 0
+    fi
+    tailscale status --json 2>/dev/null | jq -r '.Self.DNSName // empty' | sed 's/\.$//' || true
+}
+
+require_login() {
+    local host
+    host="$(get_tailnet_host)"
+    if [ -z "$host" ]; then
+        echo "Erro: este notebook ainda nao esta logado na Tailscale." >&2
+        echo "Rode primeiro: agyos-tailscale-setup --login" >&2
+        exit 1
+    fi
+    mkdir -p "$(dirname "$HOST_FILE")"
+    printf '%s\n' "$host" > "$HOST_FILE"
+    printf '%s\n' "$host"
+}
+
+cmd="${1:---status}"
+case "$cmd" in
+    -h|--help)
+        usage
+        ;;
+    --status)
+        echo "Host salvo em $HOST_FILE: $(cat "$HOST_FILE" 2>/dev/null || echo 'nenhum')"
+        echo ""
+        tailscale status 2>&1 || true
+        echo ""
+        echo "=== tailscale serve status ==="
+        tailscale serve status 2>&1 || true
+        ;;
+    --login)
+        echo "Esta etapa vai pedir sua senha do sudo e abrir o link de autenticacao da Tailscale."
+        echo "Nenhuma senha ou token e salvo pelo script."
+        printf "Continuar com 'sudo tailscale up'? [s/N] "
+        read -r ans
+        case "$ans" in
+            s|S|sim|SIM) ;;
+            *) echo "Cancelado."; exit 0 ;;
+        esac
+        sudo tailscale up
+        host="$(require_login)"
+        echo "OK: Tailscale conectada como $host (salvo em $HOST_FILE)."
+        ;;
+    --enable)
+        host="$(require_login)"
+        echo "Publicando pontes SOMENTE na tailnet privada via 'tailscale serve' (SEM Funnel)..."
+        echo "Host permitido na ponte: $host"
+        sudo tailscale serve --bg --https=443 --set-path=/browseros "http://127.0.0.1:${BROWSEROS_PORT}/mcp"
+        sudo tailscale serve --bg --https=443 --set-path=/deskdive "http://127.0.0.1:${BRIDGE_PORT}/deskdive/mcp"
+        sudo tailscale serve --bg --https=443 --set-path=/ydotool "http://127.0.0.1:${BRIDGE_PORT}/ydotool/run"
+        echo ""
+        echo "=== Regras ativas (verifique que NAO existe Funnel) ==="
+        tailscale serve status
+        echo ""
+        echo "Lembrete: para servir DeskDive e ydotool, suba a ponte local:"
+        echo "  systemctl --user enable --now ydotoold.service"
+        echo "  agyos-mcp-bridge"
+        ;;
+    --disable)
+        echo "Removendo regras do tailscale serve..."
+        sudo tailscale serve reset
+        tailscale serve status || true
+        ;;
+    *)
+        echo "Opcao desconhecida: $cmd" >&2
+        usage >&2
+        exit 1
+        ;;
+esac

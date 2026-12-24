@@ -14,7 +14,10 @@ Notas curtas e úteis sobre este IdeaPad 320-14IKB que o `agy` deve lembrar entr
 - Usuário: `namericonunes` | Hostname: `agyos`
 - Kernel: `linux` padrão
 - Login: `greetd` + `tuigreet` → `labwc` → `foot` fullscreen (`agyos-session`)
-- Browser: BrowserOS neo sob demanda (`agyos-browser`, MCP `http://127.0.0.1:9200/mcp`)
+- Browser: BrowserOS neo sob demanda (`agyos-browser`, MCP `http://127.0.0.1:9010/mcp`)
+- Olhos / mãos / headless: `DeskDive` (MCP captura em Wayland), `ydotool` (grupo `input`), `Obscura` (headless)
+- Pontes remotas: `agyos-mcp-bridge` (`127.0.0.1:9011`) + `tailscale serve` (nunca Funnel), validando `Host` da tailnet
+- Microfone interno: canais L/R podem vir em fase invertida (180°); aplicar `agyos-mic-fix --apply` se o áudio se cancelar
 
 ## Propostas de adaptação pendentes
 - [ ] Conferir chipset Wi-Fi no primeiro boot e avaliar trocar `linux-firmware` pelos submódulos exatos.

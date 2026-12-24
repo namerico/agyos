@@ -1,0 +1,10 @@
+[Unit]
+Description=ydotoold — daemon local de entrada sintetica (restrito ao grupo input)
+
+[Service]
+ExecStart=/usr/bin/ydotoold --socket-path=%t/.ydotool_socket --socket-perm=0660
+Restart=on-failure
+RestartSec=2
+
+[Install]
+WantedBy=default.target

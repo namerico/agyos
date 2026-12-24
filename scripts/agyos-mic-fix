@@ -1,0 +1,78 @@
+#!/usr/bin/env bash
+# agyos-mic-fix — Ativa/desativa correcao de fase (180 graus) do microfone interno via PipeWire.
+set -euo pipefail
+
+TEMPLATE="/etc/pipewire/10-mic-phase-fix.conf.template"
+USER_CONF_DIR="$HOME/.config/pipewire/pipewire.conf.d"
+USER_CONF="$USER_CONF_DIR/10-mic-phase-fix.conf"
+
+usage() {
+    cat <<EOF
+Uso: agyos-mic-fix [--status | --apply [SOURCE] | --revert]
+
+Opcoes:
+  --status          Mostra se a correcao esta ativa e lista fontes de audio
+  --apply [SOURCE]  Ativa o filtro mono (isola FL para eliminar cancelamento de fase 180 graus)
+  --revert          Remove o filtro e reinicia o PipeWire do usuario
+  -h, --help        Mostra esta ajuda
+EOF
+}
+
+detect_source() {
+    if command -v wpctl >/dev/null 2>&1; then
+        wpctl inspect @DEFAULT_AUDIO_SOURCE@ 2>/dev/null \
+            | awk -F'"' '/node\.name = / {print $2; exit}' || true
+    fi
+}
+
+cmd="${1:---status}"
+case "$cmd" in
+    -h|--help)
+        usage
+        ;;
+    --status)
+        if [ -f "$USER_CONF" ]; then
+            echo "ATIVA: $USER_CONF"
+            grep 'target.object' "$USER_CONF" || true
+        else
+            echo "INATIVA: nenhuma correcao de fase instalada em $USER_CONF"
+        fi
+        echo ""
+        echo "Fonte padrao atual: $(detect_source || echo 'nao detectada')"
+        command -v wpctl >/dev/null 2>&1 && wpctl status | sed -n '/Sources:/,/Filters:/p' || true
+        ;;
+    --apply)
+        [ -f "$TEMPLATE" ] || { echo "Erro: template nao encontrado em $TEMPLATE" >&2; exit 1; }
+        src="${2:-}"
+        if [ -z "$src" ]; then
+            src="$(detect_source)"
+        fi
+        if [ -z "$src" ]; then
+            echo "Erro: nao foi possivel detectar o node.name do microfone." >&2
+            echo "Passe manualmente: agyos-mic-fix --apply <node.name>" >&2
+            exit 1
+        fi
+        mkdir -p "$USER_CONF_DIR"
+        sed "s|__MIC_SOURCE__|${src}|g" "$TEMPLATE" > "$USER_CONF"
+        echo "OK: filtro instalado para '$src' em $USER_CONF"
+        if systemctl --user restart pipewire pipewire-pulse wireplumber; then
+            echo "OK: PipeWire reiniciado. Selecione 'Microfone Interno (Fase Corrigida)' se necessario."
+        else
+            echo "Aviso: reinicie a sessao ou rode 'systemctl --user restart pipewire wireplumber'."
+        fi
+        ;;
+    --revert)
+        if [ -f "$USER_CONF" ]; then
+            rm -f "$USER_CONF"
+            echo "OK: $USER_CONF removido."
+            systemctl --user restart pipewire pipewire-pulse wireplumber || true
+        else
+            echo "Nada para remover: $USER_CONF nao existe."
+        fi
+        ;;
+    *)
+        echo "Opcao desconhecida: $cmd" >&2
+        usage >&2
+        exit 1
+        ;;
+esac

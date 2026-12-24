@@ -41,10 +41,15 @@ slurp
 brightnessctl
 libnotify
 
-# Video Intel HD 520 e portais
+# Video Intel HD 520, deps BrowserOS neo e portais
 mesa
 vulkan-intel
 intel-media-driver
+at-spi2-core
+gtk3
+nss
+alsa-lib
+libxkbcommon
 polkit
 xdg-desktop-portal
 xdg-desktop-portal-wlr
@@ -65,14 +70,17 @@ tesseract
 tesseract-data-por
 perl-image-exiftool
 
-# Utilitarios, backup, AppImage e FS do HD secundario
+# Utilitarios, backup, AppImage, automacao, rede privada e FS do HD secundario
 git
+python
 restic
 jq
 curl
 unzip
 tar
 fuse2
+ydotool
+tailscale
 bash-completion
 sudo
 nano

@@ -4,7 +4,7 @@ set -euo pipefail
 
 BASE_DIR="$HOME/.local/opt/browseros"
 APPIMAGE="$BASE_DIR/current/BrowserOS_neo.AppImage"
-MCP_URL="http://127.0.0.1:9200/mcp"
+MCP_URL="http://127.0.0.1:9010/mcp"
 MCP_NAME="browseros-neo"
 LOG_FILE="$HOME/agente/logs/browseros.log"
 
