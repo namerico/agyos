@@ -3,7 +3,7 @@
 set -euo pipefail
 
 REPO="browseros-ai/BrowserOS"
-API_URL="https://api.github.com/repos/${REPO}/releases/latest"
+API_URL="https://api.github.com/repos/${REPO}/releases?per_page=100"
 BASE_DIR="$HOME/.local/opt/browseros"
 VERSIONS_DIR="$BASE_DIR/versions"
 CURRENT_LINK="$BASE_DIR/current"
@@ -63,38 +63,32 @@ for dep in curl jq sha256sum; do
     fi
 done
 
-echo "Consultando ultima release em $REPO ..."
+echo "Consultando releases recentes em $REPO ..."
 release_json="$(curl -fsSL -H 'Accept: application/vnd.github+json' "$API_URL")"
 
 # Escolhe a maior versao de BrowserOS_neo_v*_x64.AppImage usando sort -V
-# (uma mesma tag pode carregar multiplos assets de versoes diferentes).
+# buscando o SHA256SUMS correspondente dentro da MESMA release.
 selected="$(
     printf '%s' "$release_json" | jq -r '
-        .assets[]
+        .[] as $rel
+        | $rel.assets[]
         | select(.name | test("^BrowserOS_neo_v[0-9.]+_x64\\.AppImage$"))
-        | "\(.name | capture("^BrowserOS_neo_v(?<v>[0-9.]+)_x64\\.AppImage$").v)\t\(.name)\t\(.browser_download_url)\t\(.size)"
+        | (.name | capture("^BrowserOS_neo_v(?<v>[0-9.]+)_x64\\.AppImage$").v) as $v
+        | (
+            ([$rel.assets[] | select(.name == ("SHA256SUMS-" + $v + ".txt")) | .browser_download_url]
+             + [$rel.assets[] | select(.name == "SHA256SUMS.txt") | .browser_download_url]
+             + [""])[0]
+          ) as $sums
+        | "\($v)\t\(.name)\t\(.browser_download_url)\t\(.size)\t\($sums)"
     ' | sort -V -k1,1 | tail -n 1
 )"
 
 if [ -z "$selected" ]; then
-    echo "Erro: nenhum asset BrowserOS_neo_v*_x64.AppImage encontrado na release latest." >&2
+    echo "Erro: nenhum asset BrowserOS_neo_v*_x64.AppImage encontrado nas releases recentes." >&2
     exit 1
 fi
 
-IFS=$'\t' read -r remote_ver asset_name asset_url asset_size <<<"$selected"
-sums_name="SHA256SUMS-${remote_ver}.txt"
-sums_url="$(
-    printf '%s' "$release_json" | jq -r --arg s "$sums_name" '
-        .assets[] | select(.name == $s) | .browser_download_url
-    ' | head -n 1
-)"
-if [ -z "$sums_url" ]; then
-    sums_url="$(
-        printf '%s' "$release_json" | jq -r '
-            .assets[] | select(.name == "SHA256SUMS.txt") | .browser_download_url
-        ' | head -n 1
-    )"
-fi
+IFS=$'\t' read -r remote_ver asset_name asset_url asset_size sums_url <<<"$selected"
 
 local_ver="$(current_version)"
 size_mib="$(awk -v b="$asset_size" 'BEGIN { printf "%.1f MiB", b/1024/1024 }')"

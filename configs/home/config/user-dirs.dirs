@@ -1,0 +1,9 @@
+# AgyOS — Pastas padrao em minusculo e portugues (evita duplicar ~/Downloads).
+XDG_DESKTOP_DIR="$HOME/projetos"
+XDG_DOWNLOAD_DIR="$HOME/downloads"
+XDG_TEMPLATES_DIR="$HOME/documentos"
+XDG_PUBLICSHARE_DIR="$HOME/downloads"
+XDG_DOCUMENTS_DIR="$HOME/documentos"
+XDG_MUSIC_DIR="$HOME/videos"
+XDG_PICTURES_DIR="$HOME/imagens"
+XDG_VIDEOS_DIR="$HOME/videos"

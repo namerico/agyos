@@ -49,7 +49,7 @@ Guia prático para gravar a ISO do AgyOS num pendrive, instalar do zero sem mexe
    - O script de chroot roda a partir de `/root/.agyos-chroot.sh` (fora de `/mnt/tmp`, onde o `arch-chroot` monta um `tmpfs`) e lê diretamente de `/dev/tty`.
    - Digite a senha do **`root`** duas vezes e depois a senha do seu usuário duas vezes. Nada aparece enquanto você digita; se as senhas não coincidirem, ele avisa em português e repete até bater.
 9. **Ferramentas do agente (opcional na instalação, recomendável):**
-   - Ao final, o instalador pergunta se já quer baixar (como usuário comum, sem login pessoal) `agy`, BrowserOS neo (`v0.52.1.1+`, MCP `9010`), Obscura, DeskDive e OfficeCLI — todos validados por SHA-256/512.
+   - Ao final, o instalador pergunta se já quer baixar (como usuário comum, sem login pessoal) `agy`, BrowserOS neo (`v0.52.1.1+`, MCP `9010`), Obscura, DeskDive e OfficeCLI — todos validados por SHA-256/512. Cada item roda isolado: se um falhar, os outros continuam e aparece um resumo claro com o comando para repetir depois.
    - Se pular, dá para instalar depois no primeiro boot.
 10. Quando aparecer **`Instalacao do AgyOS concluida!`** (o script já roda `sync` antes):
     ```bash
@@ -69,7 +69,7 @@ O modo retomada lê `/mnt/var/lib/agyos-install.state`, pula `sfdisk`, `mkfs`, `
 
 ## 4. Primeiro boot e etapas guiadas
 
-1. O computador abre na tela gráfica de login do AgyOS (`gtkgreet` com a logo ao fundo, relógio grande e campos em **22 px**). Digite seu usuário e senha.
+1. O computador abre na tela gráfica de login do AgyOS (`ReGreet` com a logo ao fundo, campos grandes em **22 px** e último usuário lembrado). No primeiro login e nos reboots seguintes, o usuário criado já vem selecionado — basta digitar a senha.
 2. O `labwc` abre a barra `waybar` no topo (rede, volume travado em 100%, RAM) e o `foot` maximizado rodando o `agy`.
    - **Saída de emergência:** `Ctrl+Alt+Enter` abre um `bash` separado; `Ctrl+Alt+F2` vai para um TTY puro; `Super+L` bloqueia a tela.
 3. **Conectar contas (sempre guiado por você, nunca automático):**
@@ -109,9 +109,10 @@ O modo retomada lê `/mnt/var/lib/agyos-install.state`, pula `sfdisk`, `mkfs`, `
 
 ## 5. Checklist rápido para validar o sistema novo
 
-- [ ] **Boot e login:** tela `gtkgreet` com logo, relógio e `labwc` selecionado; entra com senha e abre `waybar` + `foot` + `agy`.
+- [ ] **Boot e login:** tela `ReGreet` com logo, campos grandes e usuário pré-selecionado; entra com senha e abre `waybar` + `foot` + `agy`.
+- [ ] **Menu:** clicar no logo `AgyOS` abre o `fuzzel`; clicar de novo ou apertar `Esc` fecha.
 - [ ] **Rede:** `nmcli general status` e `ping -c 2 archlinux.org`.
-- [ ] **Navegador e MCP `9010`:** rode `agyos-browser` (abre em Wayland puro). Depois de concluir a tela inicial, confira `agyos-browser --check` e `agy mcp list`.
+- [ ] **Navegador, documentos e MCP `9010`:** rode `agyos-browser` (abre em Wayland puro). Para documentos Office, `agyos-browser --open ~/documentos/arquivo.docx` gera prévia HTML com `officecli` e abre no BrowserOS neo. Confira `agyos-browser --check` e `agy mcp list`.
 - [ ] **Olhos, mãos e OfficeCLI:** `obscura --version`, `deskdive --version`, `officecli --version`, `ls -l /dev/uinput` (`0660 root:input`) e `systemctl --user is-active ydotoold.service`.
 - [ ] **Sudo restrito:** `sudo -l` deve mostrar `(root) NOPASSWD: /usr/bin/pacman, /usr/bin/snapper`.
 - [ ] **Snapshot e rollback:** `sudo /usr/bin/snapper -c root list` deve mostrar o snapshot `1` (`instalacao-inicial-agyos`). Para desfazer mudanças futuras, use `agyos-rollback`.

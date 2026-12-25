@@ -30,9 +30,9 @@ zram-generator
 snapper
 snap-pac
 
-# Tela inicial de login grafica (imagem/logo + letras grandes)
+# Tela inicial de login grafica (ReGreet: logo + letras grandes + lembra usuario)
 greetd
-greetd-gtkgreet
+greetd-regreet
 cage
 swaybg
 

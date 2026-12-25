@@ -2,6 +2,26 @@
 # agyos-rollback — Lista snapshots do Snapper e desfaz mudancas no subvolume @.
 set -euo pipefail
 
+usage() {
+    cat <<EOF
+Uso: agyos-rollback [opcao | numero_do_snapshot]
+
+Opcoes:
+  --list      Apenas lista os snapshots existentes (nao altera nada)
+  -h, --help  Mostra esta ajuda
+
+Sem argumentos, abre seletor interativo (fzf) ou pede o numero no terminal.
+Sempre pede confirmacao antes de executar undochange e cria snapshot de seguranca antes.
+EOF
+}
+
+case "${1:-}" in
+    -h|--help)
+        usage
+        exit 0
+        ;;
+esac
+
 if ! command -v snapper >/dev/null 2>&1; then
     echo "Erro: 'snapper' nao encontrado." >&2
     exit 1

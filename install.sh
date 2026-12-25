@@ -88,8 +88,8 @@ check_prereqs() {
         "$KIT_SRC/configs/etc/sudoers.d/agyos.template" \
         "$KIT_SRC/configs/etc/snapper/configs/root.template" \
         "$KIT_SRC/configs/etc/greetd/config.toml" \
-        "$KIT_SRC/configs/etc/greetd/gtkgreet.css" \
-        "$KIT_SRC/configs/etc/greetd/environments" \
+        "$KIT_SRC/configs/etc/greetd/regreet.toml" \
+        "$KIT_SRC/configs/etc/greetd/regreet.css" \
         "$KIT_SRC/configs/etc/greetd/agyos-login.jpg" \
         "$KIT_SRC/configs/etc/udev/rules.d/80-ydotool.rules" \
         "$KIT_SRC/configs/etc/pipewire/10-mic-phase-fix.conf.template" \
@@ -98,9 +98,12 @@ check_prereqs() {
         "$KIT_SRC/configs/home/config/waybar/style.css" \
         "$KIT_SRC/configs/home/config/swaylock/config" \
         "$KIT_SRC/configs/home/config/mimeapps.list" \
+        "$KIT_SRC/configs/home/config/user-dirs.dirs" \
         "$KIT_SRC/configs/home/local/share/applications/browseros-neo.desktop" \
         "$KIT_SRC/scripts/agyos-session" \
         "$KIT_SRC/scripts/agyos-browser" \
+        "$KIT_SRC/scripts/agyos-browser-update" \
+        "$KIT_SRC/scripts/agyos-menu" \
         "$KIT_SRC/scripts/agyos-tools-setup" \
         "$KIT_SRC/scripts/agyos-extras" \
         "$KIT_SRC/scripts/agyos-mic-fix" \
@@ -394,7 +397,7 @@ install_packages() {
     save_kv "AGYOS_HOST" "$AGYOS_HOST"
     save_kv "TIMEZONE" "$TIMEZONE"
 
-    if is_done "packages_installed" || { [ "$MODE" = "resume" ] && [ -x /mnt/usr/bin/pacman ] && [ -x /mnt/usr/bin/gtkgreet ] && [ -x /mnt/usr/bin/waybar ] && [ -x /mnt/usr/bin/ydotool ] && [ -x /mnt/usr/bin/tailscale ]; }; then
+    if is_done "packages_installed" || { [ "$MODE" = "resume" ] && [ -x /mnt/usr/bin/pacman ] && [ -x /mnt/usr/bin/regreet ] && [ -x /mnt/usr/bin/waybar ] && [ -x /mnt/usr/bin/ydotool ] && [ -x /mnt/usr/bin/tailscale ]; }; then
         info "Pacotes base ja instalados em /mnt — pulando pacstrap."
         mark_done "packages_installed"
         return 0
@@ -423,14 +426,14 @@ configure_fstab() {
 }
 
 copy_configs_and_kit() {
-    info "Copiando configuracoes de sistema, tela de login gtkgreet e boot..."
+    info "Copiando configuracoes de sistema, tela de login ReGreet e boot..."
     install -d /mnt/etc/greetd /mnt/etc/systemd/journald.conf.d /mnt/etc/sudoers.d \
                /mnt/etc/snapper/configs /mnt/etc/conf.d /mnt/etc/NetworkManager/conf.d \
                /mnt/etc/udev/rules.d /mnt/etc/pipewire /mnt/boot/loader/entries
 
     install -m 0644 "$KIT_DIR/configs/etc/greetd/config.toml" /mnt/etc/greetd/config.toml
-    install -m 0644 "$KIT_DIR/configs/etc/greetd/environments" /mnt/etc/greetd/environments
-    install -m 0644 "$KIT_DIR/configs/etc/greetd/gtkgreet.css" /mnt/etc/greetd/gtkgreet.css
+    install -m 0644 "$KIT_DIR/configs/etc/greetd/regreet.toml" /mnt/etc/greetd/regreet.toml
+    install -m 0644 "$KIT_DIR/configs/etc/greetd/regreet.css" /mnt/etc/greetd/regreet.css
     install -m 0644 "$KIT_DIR/configs/etc/greetd/agyos-login.jpg" /mnt/etc/greetd/agyos-login.jpg
     install -m 0644 "$KIT_DIR/configs/etc/systemd/zram-generator.conf" /mnt/etc/systemd/zram-generator.conf
     install -m 0644 "$KIT_DIR/configs/etc/systemd/journald.conf.d/agyos.conf" /mnt/etc/systemd/journald.conf.d/agyos.conf
@@ -541,6 +544,15 @@ chmod 750 /.snapshots
 # tailscaled sobe pronto para o login guiado no primeiro boot (nunca roda tailscale up automatico).
 systemctl enable greetd NetworkManager bluetooth systemd-timesyncd snapper-cleanup.timer tailscaled sshd
 
+# Pre-configura diretorios do ReGreet e lembra o usuario criado ja no primeiro boot.
+install -d -m 0755 -o greeter -g greeter /var/lib/regreet /var/cache/regreet /var/log/regreet
+cat > /var/lib/regreet/state.toml <<STATE
+last_user = "${AGYOS_USER}"
+last_session = "labwc"
+STATE
+chown greeter:greeter /var/lib/regreet/state.toml
+chmod 0644 /var/lib/regreet/state.toml
+
 UHOME="/home/${AGYOS_USER}"
 KIT="/root/.agyos-kit-stage"
 
@@ -575,11 +587,19 @@ cp -a "$KIT/configs/home/config/mako/." "$UHOME/.config/mako/"
 cp -a "$KIT/configs/home/config/waybar/." "$UHOME/.config/waybar/"
 cp -a "$KIT/configs/home/config/swaylock/." "$UHOME/.config/swaylock/"
 cp -a "$KIT/configs/home/config/mimeapps.list" "$UHOME/.config/mimeapps.list"
+cp -a "$KIT/configs/home/config/user-dirs.dirs" "$UHOME/.config/user-dirs.dirs"
+printf 'enabled=False\n' > "$UHOME/.config/user-dirs.conf"
 cp -a "$KIT/configs/home/config/systemd/user/ydotoold.service" "$UHOME/.config/systemd/user/ydotoold.service"
 cp -a "$KIT/configs/home/local/share/applications/browseros-neo.desktop" "$UHOME/.local/share/applications/browseros-neo.desktop"
 cp -a "$KIT/configs/home/bash/.bash_profile" "$UHOME/.bash_profile"
 cp -a "$KIT/configs/home/bash/.bashrc" "$UHOME/.bashrc"
 chmod +x "$UHOME/.config/labwc/autostart"
+
+# Define pasta de downloads do BrowserOS neo como ~/downloads (sem criar ~/Downloads).
+mkdir -p "$UHOME/.config/browser-claw/Default"
+cat > "$UHOME/.config/browser-claw/Default/Preferences" <<PREFS
+{"download":{"default_directory":"${UHOME}/downloads","prompt_for_download":false},"savefile":{"default_directory":"${UHOME}/downloads"}}
+PREFS
 
 cp -a "$KIT/scripts/." "$UHOME/.local/bin/"
 chmod +x "$UHOME/.local/bin/agyos-"*
@@ -622,7 +642,7 @@ CHROOT
 
 optional_agent_tools() {
     echo ""
-    printf "Deseja baixar ja (como usuario %s, sem login pessoal) agy + BrowserOS neo + DeskDive + Obscura + OfficeCLI? [S/n] " "$AGYOS_USER"
+    printf "Deseja baixar ja (como usuario %s, sem login pessoal) agy + BrowserOS neo + Obscura + DeskDive + OfficeCLI? [S/n] " "$AGYOS_USER"
     read -r do_tools
     case "$do_tools" in
         n|N|nao|NAO)
@@ -631,19 +651,62 @@ optional_agent_tools() {
             ;;
     esac
 
+    # Cada ferramenta roda isolada: se uma falhar, as outras continuam.
     # shellcheck disable=SC2016
     arch-chroot /mnt su - "$AGYOS_USER" -c '
-        set -e
         export PATH="$HOME/.local/bin:$PATH"
-        echo "==> Instalando Antigravity CLI (agy) oficial..."
-        curl -fsSL https://antigravity.google/cli/install.sh | bash
-        echo "==> Instalando BrowserOS neo (SHA-256)..."
-        agyos-browser-update --yes
-        echo "==> Registrando MCP browseros-neo na porta 9010..."
-        agy mcp add --type http browseros-neo http://127.0.0.1:9010/mcp || true
-        echo "==> Instalando Obscura, DeskDive e OfficeCLI (SHA-256)..."
-        agyos-tools-setup --all --yes
-    ' || echo "Aviso: alguma ferramenta opcional falhou; voce pode repetir no primeiro boot."
+        ok_list=()
+        fail_list=()
+
+        run_step() {
+            local name="$1" retry="$2"
+            shift 2
+            echo ""
+            echo "==> Instalando ${name}..."
+            if "$@"; then
+                ok_list+=("$name")
+                echo "OK: ${name}"
+            else
+                fail_list+=("${name} (repita: ${retry})")
+                echo "FALHA: ${name} — seguindo para a proxima ferramenta." >&2
+            fi
+        }
+
+        run_step "Antigravity CLI (agy)" "curl -fsSL https://antigravity.google/cli/install.sh | bash" \
+            bash -c "set -o pipefail; curl -fsSL https://antigravity.google/cli/install.sh | bash"
+
+        run_step "BrowserOS neo" "agyos-browser-update" \
+            agyos-browser-update --yes
+
+        if [ -x "$HOME/.local/bin/agy" ]; then
+            run_step "MCP browseros-neo (9010)" "agyos-browser --setup-mcp" \
+                agy mcp add --type http browseros-neo http://127.0.0.1:9010/mcp
+        else
+            fail_list+=("MCP browseros-neo (repita apos instalar agy: agyos-browser --setup-mcp)")
+        fi
+
+        run_step "Obscura" "agyos-tools-setup --obscura" \
+            agyos-tools-setup --obscura --yes
+
+        run_step "DeskDive" "agyos-tools-setup --deskdive" \
+            agyos-tools-setup --deskdive --yes
+
+        run_step "OfficeCLI" "agyos-tools-setup --officecli" \
+            agyos-tools-setup --officecli --yes
+
+        echo ""
+        echo "=== Resumo das ferramentas opcionais ==="
+        if [ "${#ok_list[@]}" -gt 0 ]; then
+            echo "Instaladas:"
+            for item in "${ok_list[@]}"; do echo "  [OK] $item"; done
+        fi
+        if [ "${#fail_list[@]}" -gt 0 ]; then
+            echo "Falharam (nao travam o boot):"
+            for item in "${fail_list[@]}"; do echo "  [FALHA] $item"; done
+        else
+            echo "Todas as ferramentas opcionais foram instaladas."
+        fi
+    '
 }
 
 finish() {

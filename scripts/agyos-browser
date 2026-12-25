@@ -88,10 +88,56 @@ case "$action" in
             echo "BrowserOS neo nao encontrado em $APPIMAGE. Rode: agyos-browser-update" >&2
             exit 1
         fi
+
+        open_target="$target"
+        local_candidate=""
+        case "$target" in
+            http://*|https://*)
+                ;;
+            file://*)
+                # Decodifica file:// para checar se e documento Office local
+                local_candidate="${target#file://}"
+                local_candidate="${local_candidate//%20/ }"
+                ;;
+            *)
+                local_candidate="$target"
+                ;;
+        esac
+
+        if [ -n "$local_candidate" ] && [ -e "$local_candidate" ]; then
+            abs_path="$(realpath "$local_candidate")"
+            ext="${abs_path##*.}"
+            ext_lower="$(printf '%s' "$ext" | tr '[:upper:]' '[:lower:]')"
+            case "$ext_lower" in
+                docx|xlsx|pptx)
+                    if ! command -v officecli >/dev/null 2>&1; then
+                        echo "Erro: 'officecli' nao encontrado para gerar previa de .$ext_lower." >&2
+                        echo "Instale com: agyos-tools-setup --officecli" >&2
+                        exit 1
+                    fi
+                    preview_dir="${XDG_RUNTIME_DIR:-/tmp}/agyos-office-preview"
+                    mkdir -p "$preview_dir"
+                    chmod 700 "$preview_dir"
+                    hash_key="$(printf '%s' "$abs_path" | sha256sum | cut -c1-16)"
+                    preview_html="$preview_dir/preview-${hash_key}.html"
+                    echo "Gerando previa HTML com officecli..."
+                    officecli view "$abs_path" html -o "$preview_html" >/dev/null
+                    open_target="file://${preview_html}"
+                    ;;
+                *)
+                    open_target="file://${abs_path}"
+                    ;;
+            esac
+        fi
+
         mkdir -p "$(dirname "$LOG_FILE")"
-        nohup "$APPIMAGE" --ozone-platform=wayland --enable-features=UseOzonePlatform "$target" >>"$LOG_FILE" 2>&1 &
+        if ! grep -Eq '^flags.*\bavx2\b' /proc/cpuinfo 2>/dev/null; then
+            echo "Aviso: CPU sem AVX2; o browseros-claw-server interno pode falhar com SIGILL (coredump desativado para evitar loop no disco)." >&2
+        fi
+        # ulimit -c 0 evita encher disco/journal caso browseros-claw-server caia com SIGILL em CPUs sem AVX2.
+        (ulimit -c 0; exec nohup "$APPIMAGE" --ozone-platform=wayland --enable-features=UseOzonePlatform "$open_target" >>"$LOG_FILE" 2>&1) &
         disown
-        echo "Abrindo '$target' no BrowserOS neo..."
+        echo "Abrindo '$open_target' no BrowserOS neo..."
         ;;
     launch)
         if [ ! -x "$APPIMAGE" ]; then
@@ -107,11 +153,14 @@ case "$action" in
         fi
 
         mkdir -p "$(dirname "$LOG_FILE")"
-        # Flags conservadoras para Wayland e 4 GB de RAM.
-        nohup "$APPIMAGE" \
+        if ! grep -Eq '^flags.*\bavx2\b' /proc/cpuinfo 2>/dev/null; then
+            echo "Aviso: CPU sem AVX2; o browseros-claw-server interno pode falhar com SIGILL (coredump desativado para evitar loop no disco)." >&2
+        fi
+        # Flags conservadoras para Wayland e 4 GB de RAM; ulimit -c 0 evita loop de coredump em CPUs sem AVX2.
+        (ulimit -c 0; exec nohup "$APPIMAGE" \
             --ozone-platform=wayland \
             --enable-features=UseOzonePlatform \
-            >>"$LOG_FILE" 2>&1 &
+            >>"$LOG_FILE" 2>&1) &
         disown
 
         echo "BrowserOS neo iniciado (PID: $!). Aguardando MCP..."

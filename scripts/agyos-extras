@@ -4,6 +4,27 @@ set -euo pipefail
 
 LIST="$HOME/sistema/packages/pacotes-sob-demanda.txt"
 
+usage() {
+    cat <<EOF
+Uso: agyos-extras [opcao | <pacote1> [pacote2 ...]]
+
+Opcoes:
+  --list      Lista os pacotes opcionais recomendados sob demanda
+  -h, --help  Mostra esta ajuda
+
+Exemplos:
+  agyos-extras --list
+  agyos-extras tesseract tesseract-data-por
+EOF
+}
+
+case "${1:-}" in
+    -h|--help)
+        usage
+        exit 0
+        ;;
+esac
+
 if [ "${1:-}" = "--list" ] || [ -z "${1:-}" ]; then
     echo "=== Pacotes sob demanda (AgyOS) ==="
     if [ -f "$LIST" ]; then

@@ -8,7 +8,7 @@ Lista reconciliada com o commit `c0535f4` e com as três listas da reunião pré
 - **Rede, SSH e Bluetooth:** `networkmanager`, `openssh`, `bluez`, `bluez-utils`.
 - **Áudio:** `pipewire`, `pipewire-alsa`, `pipewire-pulse`, `wireplumber` *(correção de fase 180° do microfone fica parametrizada em `agyos-mic-fix`)*.
 - **Memória e snapshots:** `zram-generator`, `snapper`, `snap-pac`.
-- **Tela inicial de login gráfica (nova):** `greetd`, `greetd-gtkgreet` (`34 KiB`), `cage` (`67 KiB`), `swaybg` (`34 KiB`) — usa GTK3 já exigido pelo BrowserOS neo.
+- **Tela inicial de login gráfica:** `greetd`, `greetd-regreet` (`8,59 MiB`, lembra o último usuário e usa fundo/CSS com letras grandes; substituiu `greetd-gtkgreet`), `cage` (`67 KiB`), `swaybg` (`34 KiB`).
 - **Ambiente mínimo Wayland:** `labwc`, `foot`, `fuzzel`, `mako`, `waybar`, `swaylock`, `swayidle`, `wl-clipboard`, `xdg-utils` (`310,69 KiB`, `xdg-mime`/`xdg-open`), `grim`, `slurp`, `brightnessctl`, `libnotify`.
 - **Vídeo Intel e dependências do BrowserOS neo:** `mesa`, `vulkan-intel`, `intel-media-driver`, `at-spi2-core` *(fornece `atk=2.62.2-1` no Arch atual)*, `gtk3`, `nss`, `alsa-lib`, `libxkbcommon`, `polkit`, `xdg-desktop-portal`, `xdg-desktop-portal-wlr`.
 - **Fontes:** `noto-fonts`, `ttf-dejavu`, `ttf-jetbrains-mono-nerd`.

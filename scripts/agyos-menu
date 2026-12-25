@@ -1,0 +1,8 @@
+#!/usr/bin/env bash
+# agyos-menu — Abre o lancador fuzzel; se ja estiver aberto, fecha (toggle).
+# Evita janelas do menu empilhadas ao clicar de novo no logo da barra.
+if pgrep -x fuzzel >/dev/null 2>&1; then
+    pkill -x fuzzel
+else
+    exec fuzzel
+fi

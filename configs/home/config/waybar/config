@@ -3,13 +3,22 @@
   "position": "top",
   "height": 28,
   "spacing": 8,
-  "modules-left": ["custom/logo", "wlr/taskbar"],
-  "modules-center": ["clock"],
-  "modules-right": ["network", "pulseaudio", "memory"],
+  "modules-left": [
+    "custom/logo",
+    "wlr/taskbar"
+  ],
+  "modules-center": [
+    "clock"
+  ],
+  "modules-right": [
+    "network",
+    "pulseaudio",
+    "memory"
+  ],
   "custom/logo": {
     "format": "AgyOS",
     "tooltip": false,
-    "on-click": "fuzzel"
+    "on-click": "sh -c \"$HOME/.local/bin/agyos-menu\""
   },
   "wlr/taskbar": {
     "format": "{title}",

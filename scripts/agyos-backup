@@ -21,6 +21,14 @@ Se $PASS_FILE existir (chmod 600), ele sera usado; caso contrario o restic pede 
 EOF
 }
 
+mode="${1:-backup}"
+case "$mode" in
+    -h|--help)
+        usage
+        exit 0
+        ;;
+esac
+
 if ! mountpoint -q /mnt/arquivo; then
     echo "ERRO: /mnt/arquivo nao esta montado!" >&2
     echo "Abortado para nunca gravar backup dentro do SSD de 128 GB." >&2
@@ -36,11 +44,7 @@ if [ -f "$PASS_FILE" ]; then
     RESTIC_ARGS+=(--password-file "$PASS_FILE")
 fi
 
-mode="${1:-backup}"
 case "$mode" in
-    -h|--help)
-        usage
-        ;;
     --init)
         mkdir -p "$DEST"
         restic "${RESTIC_ARGS[@]}" init

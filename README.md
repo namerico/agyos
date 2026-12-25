@@ -60,9 +60,11 @@ No caminho, a VM pegou oito bugs reais que já foram corrigidos neste repositór
 ## Como funciona hoje
 
 - **Boot e disco:** `systemd-boot`, kernel `linux` padrão, Btrfs (`@`, `@home`, `@snapshots`, `compress=zstd:3`), swap em `zram` (`zstd`, sem partição de swap).
-- **Login e sessão:** `greetd` + `cage` + `gtkgreet` com a logo do AgyOS ao fundo, relógio grande e campos de usuário/senha em **22 px** (sem autologin e sem LUKS). Depois do login, o `labwc` sobe a barra enxuta `waybar` (rede, volume travado em 100%, RAM — sem ícone de bateria para máquinas de tomada) e o `foot` maximizado com `agyos-session`, rodando `agy --mode accept-edits --add-dir ~/sistema` em `~/agente`. Se o `agy` sair ou travar, o terminal devolve um `bash` comum.
+- **Login e sessão:** `greetd` + `cage` + **`ReGreet`** (`greetd-regreet`) com a logo do AgyOS ao fundo, campos grandes em **22 px** e **lembrança do último usuário** (depois do primeiro boot basta digitar a senha; sem autologin e sem LUKS). Depois do login, o `labwc` sobe a barra enxuta `waybar` (rede, volume travado em 100%, RAM — sem ícone de bateria para máquinas de tomada) e o `foot` maximizado com `agyos-session`, rodando `agy --mode accept-edits --add-dir ~/sistema` em `~/agente`. Se o `agy` sair ou travar, o terminal devolve um `bash` comum.
+- **Menu de aplicativos (`fuzzel`):** clicar no logo `AgyOS` na `waybar` (ou apertar `Super+Space`/`Alt+Space`) chama `agyos-menu`, que faz **toggle** (abre/fecha) sem empilhar menus. `Esc` fecha. *(Limitação conhecida no `labwc`: clicar fora do menu pode não fechar dependendo do foco de `layer-shell` — clicar no logo de novo ou `Esc` fecha de forma confiável.)*
 - **Saída de emergência:** `Ctrl+Alt+Enter` abre um `bash` separado; `Ctrl+Alt+F2` abre um TTY puro; `Super+L` bloqueia com `swaylock`.
-- **Navegador único e documentos:** **BrowserOS neo** via AppImage oficial, sob demanda (SHA-256 + rollback), **MCP na porta `9010`**, abrindo em Wayland puro. `mimeapps.list` + `xdg-utils` + `.desktop` permitem abrir documentos no navegador ou nos visualizadores leves (`imv`, `zathura`, `mpv`).
+- **Navegador único e documentos:** **BrowserOS neo** via AppImage oficial, sob demanda (SHA-256 + rollback), **MCP na porta `9010`**, abrindo em Wayland puro. `agyos-browser-update` varre as 100 releases mais recentes do repositório (evitando falhar quando a `latest` é uma extensão). Para documentos `.docx`/`.xlsx`/`.pptx`, `agyos-browser --open` gera uma prévia HTML local via `officecli view <arquivo> html` e abre no BrowserOS neo (`.pdf` e `.html` vão direto como `file:///`). Pastas XDG ficam padronizadas em minúsculo via `~/.config/user-dirs.dirs` e download do BrowserOS apontado para `~/downloads` (sem criar `~/Downloads`).
+  - *Achado real sobre `browseros-claw-server`:* o binário embutido no AppImage do BrowserOS neo dispara **`SIGILL` (`trap invalid opcode`)** em CPUs sem **AVX2** (como mini PCs Celeron ou VMs QEMU `-cpu host` em cima de Celeron — no i3-6006U Skylake real há AVX2). Não é biblioteca faltando (`ldd` limpo). O `agyos-browser` avisa quando a CPU não tem AVX2 e roda com `ulimit -c 0` para não encher o SSD/journal com coredumps em loop.
 - **Base funcional baixada limpa com hash (no instalador ou 1º boot):**
   - **`agy`** (`https://antigravity.google/cli/install.sh`, SHA-512)
   - **BrowserOS neo** (`browseros-ai/BrowserOS`, SHA-256, porta MCP `9010`)
@@ -96,8 +98,9 @@ agyos/
 │   └── home/                  # labwc, foot, fuzzel, mako, waybar, swaylock, mimeapps, ydotoold, bash
 ├── scripts/
 │   ├── agyos-session          # Sobe o agy (--mode accept-edits) e cai em bash se sair
-│   ├── agyos-browser          # Abre BrowserOS neo em Wayland puro e checa/registra MCP 9010
-│   ├── agyos-browser-update   # Atualiza AppImage via GitHub com SHA-256 e rollback
+│   ├── agyos-browser          # Abre BrowserOS neo em Wayland, prévia Office via officecli, ulimit -c 0 e MCP 9010
+│   ├── agyos-browser-update   # Varre releases recentes, baixa AppImage com SHA-256 da mesma release e rollback
+│   ├── agyos-menu             # Toggle do fuzzel (evita menus empilhados)
 │   ├── agyos-tools-setup      # Instalação guiada (SHA-256) de Obscura, DeskDive e OfficeCLI
 │   ├── agyos-extras           # Lista/instala pacotes sob demanda
 │   ├── agyos-mcp-bridge       # Ponte HTTP local (127.0.0.1:9021) com validação de Host da tailnet
